@@ -1,0 +1,24 @@
+# Ecomfy Call Router
+
+Simulador de distribución de llamadas en tiempo real (prueba técnica).
+
+## Requisitos
+Node 22.12+, Bun (probado con 1.4.2) y Docker con Compose.
+
+## Ejecución
+    bun install
+    cp .env.example .env    # solo la primera vez
+    bun dev                 # levanta PostgreSQL y la aplicación
+
+App en http://localhost:3000 y salud en /api/health.
+PostgreSQL usa el puerto local 5434.
+
+## Comprobaciones (con la base levantada: `bun run db:up`)
+    bun run test            # no usar `bun test`
+    bun run typecheck
+
+Bun instala y lanza los scripts; la aplicación corre sobre Node.
+
+## Estado
+- Implementado: proyecto base, conexión a PostgreSQL y WebSocket de prueba en /ws.
+- Pendiente: agentes, llamadas, distribución y dashboards.
