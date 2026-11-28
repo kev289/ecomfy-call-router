@@ -6,3 +6,123 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Status
+
+enum CallStatus {
+  RECEIVED
+  QUEUED
+  RINGING
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  NO_ANSWER
+  ABANDONED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum AgentWorkState {
+  IDLE
+  PAUSED
+  CONNECTING
+  ON_CALL
+  WRAP_UP
+}
+
+// Agent
+
+model Agent {
+  id           String         @id @default(uuid())
+  name         String
+  isOnline     Boolean        @default(false)
+  workState    AgentWorkState @default(IDLE)
+  wrapUpEndsAt DateTime?      @db.Timestamptz(3)
+  campaings    String[]
+  products     String[]
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  offers   CallOffer[]
+  wonCalls Call[]
+}
+
+// Call
+
+model Call {
+  id             String     @id @default(uuid())
+  provider       String
+  providerCallId String
+  fromNumber     String
+  campaign       String
+  product        String
+  status         CallStatus @default(RECEIVED)
+  winnnerAgentId String?
+  endReason      String?
+
+  isPriority       Boolean   @default(false)
+  deadlineAt       DateTime  @db.Timestamptz(3)
+  deadlineExtended Boolean   @default(false)
+  ringExpiresAt    DateTime? @db.Timestamptz(3)
+
+  providerCreatedAt DateTime  @db.Timestamptz(3)
+  receivedAt        DateTime  @default(now()) @db.Timestamptz(3)
+  ringStartedAt     DateTime? @db.Timestamptz(3)
+  assignedAt        DateTime? @db.Timestamptz(3)
+  connectedAt       DateTime? @db.Timestamptz(3)
+  endedAt           DateTime? @db.Timestamptz(3)
+
+  winner Agent?      @relation(fields: [winnnerAgentId], references: [id])
+  offers CallOffer[]
+  events CallEvent[]
+
+  @@unique([provider, providerCallId])
+  @@index([status, isPriority, receivedAt])
+}
+
+// Offers and events
+
+model CallOffer {
+  id          String      @id @default(uuid())
+  callId      String
+  agentId     String
+  round       Int
+  status      OfferStatus @default(PENDING)
+  reason      String?
+  sendAt      DateTime    @default(now()) @db.Timestamptz(3)
+  deliveredAt DateTime?   @db.Timestamptz(3)
+  respondedAt DateTime?   @db.Timestamptz(3)
+
+  call  Call  @relation(fields: [callId], references: [id], onDelete: Cascade)
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, agentId, round])
+  @@index([agentId, status])
+}
+
+model CallEvent {
+  id        Int      @id @default(autoincrement())
+  callId    String
+  agentId   String?
+  type      String
+  data      Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId, createdAt])
+}
+
+model ProviderEvent {
+  provider        String
+  providerEventId String
+  Type            String
+  receivedAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([provider, providerEventId])
+}
