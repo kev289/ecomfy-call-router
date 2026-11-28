@@ -28,3 +28,7 @@ Solo `main` y `develop`. El trabajo se hace en `develop` y llega a `main` por PR
 cuando pasan `bun run test` y `bun run typecheck`. Se evitan más ramas porque es un
 proyecto de una sola persona; a cambio, las funciones quedan menos aisladas.
 Los dos primeros pasos (commit inicial y creación de `develop`) preceden a este flujo.
+
+## Documentación
+- [Decisiones del ciclo de vida](docs/decisiones.md)
+- [Limitaciones conocidas](docs/limitaciones.md)

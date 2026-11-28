@@ -1,0 +1,131 @@
+# Decisiones del ciclo de vida
+
+Estado: diseño, sin implementar. Los tiempos son configurables y son supuestos sin validar.
+
+## Estados
+| Entidad | Estados |
+|---|---|
+| Llamada | `RECEIVED`, `QUEUED`, `RINGING`, `ASSIGNED`, `IN_PROGRESS`, `COMPLETED`, `NO_ANSWER`, `ABANDONED` |
+| Oferta | `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED`, `EXPIRED` |
+| Trabajo del agente | `IDLE`, `PAUSED`, `CONNECTING`, `ON_CALL`, `WRAP_UP` |
+
+La conexión del agente (`isOnline`) se guarda aparte. Estado visible: sin conexión = desconectado; en línea e `IDLE` = disponible; cualquier otro caso = ocupado.
+
+## Transiciones de la llamada
+| Desde | Hacia | Disparador |
+|---|---|---|
+| `RECEIVED` | `RINGING` / `QUEUED` | Hay / no hay agentes elegibles disponibles |
+| `QUEUED` | `RINGING` | Hay un agente elegible disponible |
+| `RINGING` | `ASSIGNED` | Un agente gana el reclamo |
+| `RINGING` | `QUEUED` | No quedan ofertas pendientes de agentes en línea y hay tiempo |
+| `QUEUED` / `RINGING` | `NO_ANSWER` | Vence la fecha límite o el timbre |
+| `ASSIGNED` | `IN_PROGRESS` | El proveedor confirma la conexión |
+| `ASSIGNED` | `QUEUED` / `NO_ANSWER` | Falla técnica, con / sin tiempo restante |
+| `QUEUED` / `RINGING` / `ASSIGNED` | `ABANDONED` | Cuelga el prospecto antes de hablar |
+| `IN_PROGRESS` | `COMPLETED` | Evento de finalización |
+
+`COMPLETED`, `NO_ANSWER` y `ABANDONED` son terminales.
+
+## D1. Duración del timbre
+- Cada ronda termina en `min(inicio de ronda + 20 s, fecha límite de la llamada)`.
+- Si vence: llamada `NO_ANSWER`; ofertas pendientes `EXPIRED`.
+
+**Razón:** Principalmente para no perder tiempo del agente ni del prospecto con timbrazos muy largos, 20s es un tiempo suficiente para contestar
+
+## D2. Cola de espera
+- Sin agentes elegibles disponibles, la llamada pasa a `QUEUED`.
+- Orden: prioritarias primero; luego por `receivedAt` ascendente.
+- Un agente solo recibe llamadas para las que es elegible.
+- Fecha límite normal: `receivedAt + 45 s`, buscando agente (cola y timbre). No limita la conversación.
+- Si vence en `QUEUED`: `NO_ANSWER`.
+
+**Razón:** Orden de atención según orden de llamada, dando primero paso a las prioritarias, y con un límite para que nadie se quede esperando indefinidamente
+
+## D3. Wrap-up
+- Al terminar una conversación, el agente pasa a `WRAP_UP`.
+- Pasa a `IDLE` a los 10 s o al pulsar "Listo".
+- Si no llegó a hablar, no hay wrap-up.
+
+**Razón:** Principalmente para darle un tiempo al agente para organizar sus anotaciones y poder llegar con la mente limpia a la siguiente llamada
+
+## D4. Fin de la llamada
+- Se procesa por eventos: proveedor → backend → base de datos → WebSocket.
+- Origen: cuelga el prospecto o el agente. "Finalizar" pide el corte al proveedor.
+- El simulador puede además terminar llamadas por duración automática (prueba de carga).
+- En `IN_PROGRESS`: pasa a `COMPLETED` y el agente a `WRAP_UP`.
+- Si el prospecto cuelga antes de hablar: `ABANDONED`; se cancelan las ofertas pendientes y se libera al agente asignado.
+- Un evento repetido o posterior a un estado terminal no cambia el estado.
+
+**Razón:** Para optimizar el tiempo, que sea automático y que el sistema esté a la escucha de cuando termina la llamada, así los dashboards se actualizan solos y todo pasa por la misma lógica
+
+## D5. Desconexión antes de aceptar
+| Situación | Comportamiento |
+|---|---|
+| Otros agentes en línea tienen la oferta pendiente | La oferta del desconectado se conserva; si reconecta durante la ronda, la ve con el tiempo restante |
+| Ningún agente en línea tiene la oferta pendiente | Las ofertas pasan a `EXPIRED` y la llamada a `QUEUED` con prioridad, si queda tiempo; si no, `NO_ANSWER` |
+
+- Si reconecta y la llamada sigue en cola, puede recibir una oferta nueva.
+- Al reconectar se le informa el resultado: oferta vigente, tomada, colgada, sin respuesta o devuelta a la cola.
+- La desconexión se detecta por cierre del WebSocket o heartbeat.
+
+**Razón:** Para que un problema de conexión corto no le quite la oportunidad al agente, y si no queda nadie que pueda contestar, que el prospecto vuelva a la cola con prioridad
+
+## D6. Fallo técnico después de aceptar
+| Situación | Comportamiento |
+|---|---|
+| Se desconecta el agente en `IN_PROGRESS` | La llamada continúa hasta el evento de finalización |
+| Se desconecta el agente en `ASSIGNED` | Se pide cancelar la conexión. Confirmada la cancelación: `QUEUED` con prioridad si queda tiempo; si no, `NO_ANSWER` |
+| Falla el intento de conexión con el agente en línea | Mismo reencolado; no se le vuelve a ofrecer esa llamada |
+| Se cae el prospecto antes de hablar | `ABANDONED` |
+
+- Si el proveedor responde que ya conectó, no se reasigna.
+- No hay tiempo de gracia.
+- La prioridad pertenece a la llamada; la puede tomar cualquier agente elegible.
+- El incidente se registra y el agente lo ve en su dashboard.
+
+**Razón:** Si hay un fallo técnico antes de que el prospecto logre hablar, se toma esa llamada como prioridad porque no es culpa de él y no debería volver a empezar de último. Si ya estaban hablando, no se corta solo porque se caiga el dashboard
+
+## D7. Extensión tras un fallo técnico
+- Aplica cuando un fallo de D5 o D6 devuelve la llamada a la cola antes de vencer su fecha límite.
+- Una sola vez por llamada: nueva fecha límite = `max(original, momento del reencolado + 20 s)`.
+
+**Razón:** Se dan al menos 20s más para encontrar otro agente cuando el fallo deja muy poco tiempo, porque el prospecto sigue esperando por un problema que no fue suyo. Solo una vez para no alargar la espera sin límite
+
+## R1. Rechazos
+- Un rechazo no da prioridad.
+- No se le vuelve a ofrecer la llamada a quien la rechazó.
+- Si no quedan ofertas pendientes y hay tiempo, la llamada vuelve a `QUEUED`. Una prioridad obtenida antes se conserva.
+
+**Razón:** Si el agente rechaza es por decisión de él y no por un fallo, entonces no se da prioridad, y no tiene sentido volver a ofrecerle una llamada que ya rechazó
+
+## R2. Agente que se libera durante una ronda
+- No entra en la ronda ya iniciada. Puede recibir la llamada en una ronda posterior.
+
+**Razón:** Para mantener la lógica simple en esta primera versión, cada ronda queda con los agentes con los que empezó
+
+## R3. Pausas y cierre de sesión
+- Tipos de pausa: desayuno y almuerzo, cada uno con duración configurada.
+- Se registra inicio, fin y exceso. No hay bloqueo ni sanción automática.
+- Durante la pausa el agente aparece ocupado.
+- No puede cerrar sesión voluntariamente en `CONNECTING`, `ON_CALL` ni `WRAP_UP`.
+- Prioridad de implementación: después del núcleo.
+
+**Razón:** El agente necesita pausas para descansar, como el desayuno o el almuerzo, y si se pasa del tiempo establecido queda registrado
+
+## R4. Varias pestañas
+- El agente queda desconectado solo cuando se cierra su última conexión.
+
+**Razón:** Cerrar una pestaña no significa que el agente se haya ido si todavía tiene otra conexión abierta
+
+## R5. Tiempo de conexión del proveedor
+- Se mide de `assignedAt` a `connectedAt`.
+- La demora del webhook se mide aparte (`providerCreatedAt` a `receivedAt`).
+- Mientras conecta, el agente ve "Conectando…" con un contador.
+
+**Razón:** Para medir cuánto se demora realmente la conexión y que el agente vea que está en proceso, separando la demora del webhook para saber dónde está el problema
+
+## Propuestas futuras (no implementadas)
+- Tiempo de gracia antes de reencolar.
+- Estimación del tiempo de conexión.
+- Aviso de audio al prospecto ante un fallo técnico.
+- Notas del agente generadas con transcripción y un modelo pequeño, con revisión humana.
