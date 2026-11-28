@@ -22,3 +22,9 @@ Bun instala y lanza los scripts; la aplicación corre sobre Node.
 ## Estado
 - Implementado: proyecto base, conexión a PostgreSQL y WebSocket de prueba en /ws.
 - Pendiente: agentes, llamadas, distribución y dashboards.
+
+## Flujo de Git
+Solo `main` y `develop`. El trabajo se hace en `develop` y llega a `main` por PR
+cuando pasan `bun run test` y `bun run typecheck`. Se evitan más ramas porque es un
+proyecto de una sola persona; a cambio, las funciones quedan menos aisladas.
+Los dos primeros pasos (commit inicial y creación de `develop`) preceden a este flujo.
