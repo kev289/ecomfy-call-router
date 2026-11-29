@@ -1,6 +1,9 @@
 import { createServer } from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
+import { prisma } from "./src/lib/prisma";
+import { startGateway } from "./src/realtime/gateway";
+import { startSweeper } from "./src/realtime/sweeper";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
@@ -23,6 +26,8 @@ server.on("upgrade", (req, socket, head) => {
   handleNextUpgrade(req, socket, head); // p. ej. la recarga en caliente
 });
 
-wss.on("connection", (ws) => ws.send(JSON.stringify({ type: "connected" })));
+await prisma.agent.updateMany({ data: { isOnline: false } });
+startGateway(wss);
+startSweeper();
 
 server.listen(port, () => console.log(`http://localhost:${port}`));
