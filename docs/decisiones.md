@@ -124,6 +124,26 @@ La conexión del agente (`isOnline`) se guarda aparte. Estado visible: sin conex
 
 **Razón:** Para medir cuánto se demora realmente la conexión y que el agente vea que está en proceso, separando la demora del webhook para saber dónde está el problema
 
+## Indicadores del monitor
+El enunciado no define si son actuales o acumulados; esta es la interpretación adoptada.
+
+| Indicador | Tipo | Qué cuenta |
+|---|---|---|
+| Llamadas en distribución | Actual | `RECEIVED`, `QUEUED` y `RINGING` |
+| Agentes disponibles | Actual | En línea e `IDLE` |
+| Agentes ocupados | Actual | En línea en cualquier otro estado |
+| Llamadas entrantes | Acumulado | Todas las llamadas registradas |
+| Llamadas asignadas alguna vez | Acumulado | Llamadas distintas con evento `CALL_ASSIGNED`; una reasignada cuenta una vez |
+| Llamadas sin respuesta | Acumulado | `NO_ANSWER` |
+| Llamadas abandonadas | Acumulado | `ABANDONED`, aunque antes se hayan asignado |
+| Tiempo promedio de asignación | Histórico | `assignedAt - receivedAt` de las llamadas que conservan `assignedAt` |
+
+- Los acumulados abarcan toda la base, no solo el día ni las 50 llamadas de la tabla.
+- No deben sumarse entre sí: una llamada asignada y luego abandonada cuenta en ambos.
+- El promedio no cubre las mismas llamadas que "asignadas alguna vez": un reencolado borra `assignedAt`.
+
+**Razón:** Separar lo que pasa ahora de lo que ya pasó, y que una asignación hecha no desaparezca del conteo si la llamada cambia de estado
+
 ## Propuestas futuras (no implementadas)
 - Tiempo de gracia antes de reencolar.
 - Estimación del tiempo de conexión.
