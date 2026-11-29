@@ -44,7 +44,7 @@ model Agent {
   isOnline     Boolean        @default(false)
   workState    AgentWorkState @default(IDLE)
   wrapUpEndsAt DateTime?      @db.Timestamptz(3)
-  campaings    String[]
+  campaigns    String[]
   products     String[]
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
 
@@ -62,7 +62,7 @@ model Call {
   campaign       String
   product        String
   status         CallStatus @default(RECEIVED)
-  winnnerAgentId String?
+  winnerAgentId String?
   endReason      String?
 
   isPriority       Boolean   @default(false)
@@ -77,7 +77,7 @@ model Call {
   connectedAt       DateTime? @db.Timestamptz(3)
   endedAt           DateTime? @db.Timestamptz(3)
 
-  winner Agent?      @relation(fields: [winnnerAgentId], references: [id])
+  winner Agent?      @relation(fields: [winnerAgentId], references: [id])
   offers CallOffer[]
   events CallEvent[]
 
@@ -94,7 +94,7 @@ model CallOffer {
   round       Int
   status      OfferStatus @default(PENDING)
   reason      String?
-  sendAt      DateTime    @default(now()) @db.Timestamptz(3)
+  sentAt      DateTime    @default(now()) @db.Timestamptz(3)
   deliveredAt DateTime?   @db.Timestamptz(3)
   respondedAt DateTime?   @db.Timestamptz(3)
 
@@ -121,7 +121,7 @@ model CallEvent {
 model ProviderEvent {
   provider        String
   providerEventId String
-  Type            String
+  type            String
   receivedAt      DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([provider, providerEventId])
