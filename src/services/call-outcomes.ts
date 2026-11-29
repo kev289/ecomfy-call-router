@@ -31,7 +31,11 @@ export async function closeCall(
 
 export async function requeueCall(tx: Tx, call: Call, prioritize: boolean, reason: string) {
   const now = new Date();
-  if (call.deadlineAt <= now) return closeCall(tx, call, "NO_ANSWER", reason);
+  const unassigned = { winnerAgentId: null, assignedAt: null };
+  if (call.deadlineAt <= now) {
+    await tx.call.update({ where: { id: call.id }, data: unassigned });
+    return closeCall(tx, call, "NO_ANSWER", reason);
+  }
   if (!canTransition(call.status, "QUEUED")) return;
 
   const extend = prioritize && !call.deadlineExtended;
@@ -40,8 +44,7 @@ export async function requeueCall(tx: Tx, call: Call, prioritize: boolean, reaso
     data: {
       status: "QUEUED",
       ringExpiresAt: null,
-      winnerAgentId: null,
-      assignedAt: null,
+      ...unassigned,
       isPriority: call.isPriority || prioritize,
       deadlineAt: extend ? extendedDeadline(call.deadlineAt, now) : call.deadlineAt,
       deadlineExtended: call.deadlineExtended || extend,

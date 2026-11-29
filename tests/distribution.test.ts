@@ -4,7 +4,13 @@ import { prisma } from "../src/lib/prisma";
 import type { CallProgressEvent } from "../src/providers/telephony";
 import { applyCallProgress } from "../src/services/call-progress.service";
 import { claimCall } from "../src/services/claim-call.service";
-import { expireCall, offerCall, rejectOffer, settleCall } from "../src/services/distribution.service";
+import {
+  dispatchQueue,
+  expireCall,
+  offerCall,
+  rejectOffer,
+  settleCall,
+} from "../src/services/distribution.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();
@@ -79,6 +85,14 @@ test("una llamada que nunca se distribuyó también vence", async () => {
   await expireCall(callId);
 
   expect((await findCall(callId)).status).toBe("NO_ANSWER");
+});
+
+test("sin agentes libres, una llamada recién guardada pasa a la cola", async () => {
+  const { callId } = await setup(0);
+
+  await dispatchQueue();
+
+  expect((await findCall(callId)).status).toBe("QUEUED");
 });
 
 test("al vencer el timbre expiran las ofertas", async () => {

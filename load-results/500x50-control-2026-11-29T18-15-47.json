@@ -1,0 +1,152 @@
+{
+  "measuredAt": "2026-11-29T18:15:47.360Z",
+  "label": "control",
+  "condition": "build de producción (next build + server.ts con NODE_ENV=production)",
+  "notes": "Cliente de carga, servidor y PostgreSQL en la misma máquina",
+  "config": {
+    "calls": 500,
+    "agents": 50,
+    "reactionMs": 300,
+    "readyMs": 500,
+    "connectMs": 500,
+    "talkMs": 2000,
+    "duplicateEvery": 10,
+    "timeoutMs": 180000
+  },
+  "environment": {
+    "commit": "6c9c36d",
+    "uncommittedChanges": true,
+    "buildId": "U17OpAXwCxjdDfCZo4R9O",
+    "node": "v24.21.0",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Linux 7.3.3-200.fc44.x86_64",
+    "loadAverageAtStart": 0.49,
+    "otherAppOnPort3000": false
+  },
+  "durationMs": {
+    "webhookBurst": 4899,
+    "untilAllClosed": 46004,
+    "unfinishedCalls": 0
+  },
+  "webhooks": {
+    "sent": 550,
+    "results": {
+      "duplicate": 40,
+      "created": 179,
+      "http_500": 331
+    },
+    "responseMs": {
+      "count": 550,
+      "p50": 3152,
+      "p95": 4556,
+      "p99": 4832,
+      "max": 4845
+    }
+  },
+  "accepts": {
+    "outcomes": {
+      "already_taken": 1135,
+      "won": 36,
+      "offer_not_available": 670
+    },
+    "responseMs": {
+      "count": 1841,
+      "p50": 103,
+      "p95": 758,
+      "p99": 16541,
+      "max": 21258
+    }
+  },
+  "clientDeliveryMs": {
+    "count": 400,
+    "p50": 22601,
+    "p95": 22629,
+    "p99": 22631,
+    "max": 22631
+  },
+  "realtime": {
+    "messages": 6684,
+    "megabytes": 427
+  },
+  "peakDatabaseConnections": 21,
+  "serverErrors": {
+    "codes": {
+      "P2028": 331
+    },
+    "sample": [
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time.",
+      "Error [PrismaClientKnownRequestError]: Transaction API error: Unable to start a transaction in the given time."
+    ]
+  },
+  "calls": {
+    "total": 400,
+    "byStatus": {
+      "NO_ANSWER": 364,
+      "COMPLETED": 36
+    },
+    "endReasons": {
+      "ring_timeout": 364,
+      "ninguna": 36
+    },
+    "everAssigned": 36
+  },
+  "offers": {
+    "total": 15369,
+    "delivered": 12181,
+    "byStatus": {
+      "EXPIRED": 5096,
+      "CANCELLED": 10237,
+      "ACCEPTED": 36
+    }
+  },
+  "invariants": {
+    "callsAssignedMoreThanOnce": 0,
+    "callsWithTwoAcceptedOffers": 0,
+    "agentsWithOverlappingCalls": 0
+  },
+  "latencyMs": {
+    "receivedToOffered": {
+      "count": 400,
+      "p50": 8927,
+      "p95": 18810,
+      "p99": 19361,
+      "max": 19636
+    },
+    "offeredToDelivered": {
+      "count": 12181,
+      "p50": 1850,
+      "p95": 11391,
+      "p99": 13239,
+      "max": 14863
+    },
+    "receivedToFirstDelivery": {
+      "count": 400,
+      "p50": 20937,
+      "p95": 21762,
+      "p99": 21838,
+      "max": 21856
+    },
+    "receivedToFirstAssignment": {
+      "count": 36,
+      "p50": 12598,
+      "p95": 20706,
+      "p99": 21504,
+      "max": 21504
+    },
+    "assignedToConnected": {
+      "count": 36,
+      "p50": 702,
+      "p95": 3305,
+      "p99": 3707,
+      "max": 3707
+    }
+  }
+}

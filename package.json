@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "prisma migrate deploy && cross-env NODE_ENV=production tsx --env-file=.env server.ts",
     "typecheck": "tsc --noEmit",
+    "load": "docker compose up -d --wait db && prisma generate && next build && tsx --env-file=.env scripts/load-test.ts",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait db"
   },

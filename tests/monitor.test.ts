@@ -3,7 +3,7 @@ import { afterAll, afterEach, expect, test } from "vitest";
 import { prisma } from "../src/lib/prisma";
 import { applyCallProgress } from "../src/services/call-progress.service";
 import { claimCall } from "../src/services/claim-call.service";
-import { offerCall } from "../src/services/distribution.service";
+import { expireCall, offerCall, rejectOffer } from "../src/services/distribution.service";
 import { monitorView } from "../src/services/views.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
@@ -17,7 +17,11 @@ const indicators = async () => (await monitorView()).indicators;
 async function ringingCall() {
   const campaign = randomUUID();
   const [agent] = await scenario.createAgents(1, { campaigns: [campaign], products: ["auto"] });
-  const call = await scenario.createRingingCall([agent!], { campaign, product: "auto" });
+  const call = await scenario.createRingingCall([agent!], {
+    campaign,
+    product: "auto",
+    receivedAt: new Date(Date.now() - 5_000),
+  });
   return { agent: agent!, call, accept: () => claimCall(call.offerFor(agent!)) };
 }
 
@@ -75,4 +79,95 @@ test("una llamada asignada y luego abandonada suma a ambos", async () => {
   const after = await indicators();
   expect(after.abandoned).toBe(before.abandoned + 1);
   expect(after.everAssigned).toBe(before.everAssigned + 1);
+});
+
+const findCall = (id: string) => prisma.call.findUniqueOrThrow({ where: { id } });
+const row = async (id: string) => (await monitorView()).calls.find((c) => c.id === id)!;
+const expireSearch = (id: string) =>
+  prisma.call.update({ where: { id }, data: { deadlineAt: new Date() } });
+
+async function eventTypes(callId: string) {
+  const events = await prisma.callEvent.findMany({ where: { callId }, orderBy: { id: "asc" } });
+  return events.map((e) => e.type);
+}
+
+async function firstAssignment() {
+  const context = await ringingCall();
+  await context.accept();
+  const { assignedAt, receivedAt } = await findCall(context.call.id);
+  return {
+    ...context,
+    ms: assignedAt!.getTime() - receivedAt.getTime(),
+    average: (await indicators()).avgFirstAssignmentMs,
+  };
+}
+
+async function expectFirstAssignmentKept(callId: string, ms: number, average: number | null) {
+  expect((await row(callId)).firstAssignmentMs).toBe(ms);
+  expect((await indicators()).avgFirstAssignmentMs).toBe(average);
+}
+
+test("al reasignar se mantiene el tiempo de la primera asignación", async () => {
+  const { call, ms, average } = await firstAssignment();
+  await send(call.id, "agent_disconnected");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await offerCall(call.id);
+  const offer = await prisma.callOffer.findFirstOrThrow({
+    where: { callId: call.id, status: "PENDING" },
+  });
+
+  await claimCall({ offerId: offer.id, agentId: offer.agentId });
+
+  const { assignedAt, receivedAt } = await findCall(call.id);
+  expect(assignedAt!.getTime() - receivedAt.getTime()).toBeGreaterThan(ms);
+  await expectFirstAssignmentKept(call.id, ms, average);
+});
+
+test("una llamada que espera en cola tras el fallo sigue en el promedio", async () => {
+  const { call, ms, average } = await firstAssignment();
+
+  await send(call.id, "agent_disconnected");
+
+  expect(await findCall(call.id)).toMatchObject({
+    status: "QUEUED",
+    winnerAgentId: null,
+    assignedAt: null,
+  });
+  await expectFirstAssignmentKept(call.id, ms, average);
+});
+
+test("un fallo sin tiempo restante borra la asignación y conserva los eventos", async () => {
+  const { call, ms, average } = await firstAssignment();
+  await expireSearch(call.id);
+
+  await send(call.id, "agent_disconnected");
+
+  expect(await findCall(call.id)).toMatchObject({
+    status: "NO_ANSWER",
+    winnerAgentId: null,
+    assignedAt: null,
+  });
+  expect(await eventTypes(call.id)).toEqual(["CALL_ASSIGNED", "CALL_FAILED", "CALL_NO_ANSWER"]);
+  await expectFirstAssignmentKept(call.id, ms, average);
+});
+
+test("el timbre se conserva en cola y no suma la espera posterior", async () => {
+  const { agent, call } = await ringingCall();
+  await prisma.call.update({
+    where: { id: call.id },
+    data: { ringStartedAt: new Date(Date.now() - 3_000) },
+  });
+
+  await rejectOffer(call.offerFor(agent).offerId, agent.id);
+  const queued = await row(call.id);
+  expect(queued.status).toBe("QUEUED");
+  expect(queued.ringMs).toBeGreaterThanOrEqual(3_000);
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await expireSearch(call.id);
+  await expireCall(call.id);
+
+  const closed = await row(call.id);
+  expect(closed.status).toBe("NO_ANSWER");
+  expect(closed.ringMs).toBe(queued.ringMs);
 });

@@ -1,7 +1,9 @@
 import type { IncomingMessage } from "node:http";
+import { setTimeout as sleep } from "node:timers/promises";
 import { WebSocket, type WebSocketServer } from "ws";
+import { coalesce } from "../lib/coalesce";
 import { connectAgent, disconnectAgent } from "../services/call-router.service";
-import { agentView, markDelivered, monitorView } from "../services/views.service";
+import { agentView, agentViews, markDelivered, monitorView } from "../services/views.service";
 import { bus, type Notice } from "./bus";
 
 const HEARTBEAT_MS = 5_000;
@@ -12,29 +14,24 @@ export function startGateway(wss: WebSocketServer) {
   const monitors = new Set<WebSocket>();
   const alive = new WeakSet<WebSocket>();
   const presence = new Map<string, Promise<unknown>>();
-  let scheduled: NodeJS.Timeout | undefined;
 
   const send = (socket: WebSocket, message: unknown) => {
     if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   };
 
-  const sendAgent = async (agentId: string, sockets: Iterable<WebSocket>) => {
-    const view = await agentView(agentId);
-    for (const socket of sockets) send(socket, { type: "state", view });
-  };
-
-  const sendMonitors = async (sockets: Iterable<WebSocket>) => {
-    const view = await monitorView();
-    for (const socket of sockets) send(socket, { type: "state", view });
-  };
-
-  const broadcast = async () => {
-    scheduled = undefined;
-    await Promise.all([
-      ...[...agents].map(([id, sockets]) => sendAgent(id, sockets)),
-      monitors.size > 0 ? sendMonitors(monitors) : undefined,
-    ]);
-  };
+  const broadcast = coalesce(async () => {
+    if (agents.size > 0) {
+      const views = await agentViews([...agents.keys()]);
+      for (const [agentId, view] of views) {
+        for (const socket of agents.get(agentId) ?? []) send(socket, { type: "state", view });
+      }
+    }
+    if (monitors.size > 0) {
+      const view = await monitorView();
+      for (const socket of monitors) send(socket, { type: "state", view });
+    }
+    await sleep(BROADCAST_MS);
+  });
 
   const syncPresence = (agentId: string) => {
     const next = (presence.get(agentId) ?? Promise.resolve())
@@ -44,9 +41,7 @@ export function startGateway(wss: WebSocketServer) {
     return next;
   };
 
-  bus.on("change", () => {
-    scheduled ??= setTimeout(() => broadcast().catch(console.error), BROADCAST_MS);
-  });
+  bus.on("change", () => void broadcast());
 
   bus.on("notice", (agentId: string, notice: Notice) => {
     for (const socket of agents.get(agentId) ?? []) send(socket, notice);
@@ -73,7 +68,7 @@ export function startGateway(wss: WebSocketServer) {
     });
 
     if (isFirst) await syncPresence(agentId);
-    await sendAgent(agentId, [socket]);
+    await broadcast();
   }
 
   wss.on("connection", (socket: WebSocket, request: IncomingMessage) => {
@@ -89,7 +84,7 @@ export function startGateway(wss: WebSocketServer) {
     }
     monitors.add(socket);
     socket.on("close", () => monitors.delete(socket));
-    sendMonitors([socket]).catch(console.error);
+    void broadcast();
   });
 
   setInterval(() => {

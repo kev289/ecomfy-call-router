@@ -1,5 +1,9 @@
 import { date, InvalidInput, text } from "../lib/input";
 
+export const SIMULATOR = "simulator";
+
+const REGISTERED_PROVIDERS = new Set([SIMULATOR]);
+
 export type FailureReason = "connection_failed" | "agent_disconnected";
 
 type EventBase = {
@@ -38,6 +42,9 @@ export function parseTelephonyEvent(body: Record<string, unknown>): TelephonyEve
     providerCallId: text(body.providerCallId, "providerCallId"),
     occurredAt: date(body.occurredAt, "occurredAt"),
   };
+  if (!REGISTERED_PROVIDERS.has(base.provider)) {
+    throw new InvalidInput("provider no está registrado");
+  }
 
   switch (body.type) {
     case "call.incoming":

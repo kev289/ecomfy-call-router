@@ -1,0 +1,151 @@
+{
+  "measuredAt": "2026-11-29T18:19:52.145Z",
+  "label": "paso1",
+  "condition": "build de producción (next build + server.ts con NODE_ENV=production)",
+  "notes": "Cliente de carga, servidor y PostgreSQL en la misma máquina",
+  "config": {
+    "calls": 500,
+    "agents": 50,
+    "reactionMs": 300,
+    "readyMs": 500,
+    "connectMs": 500,
+    "talkMs": 2000,
+    "duplicateEvery": 10,
+    "timeoutMs": 180000
+  },
+  "environment": {
+    "commit": "6c9c36d",
+    "uncommittedChanges": true,
+    "buildId": "ggvC4BnJJFNoZvwo3OrD-",
+    "node": "v24.21.0",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Linux 7.3.3-200.fc44.x86_64",
+    "loadAverageAtStart": 3.05,
+    "otherAppOnPort3000": false
+  },
+  "durationMs": {
+    "webhookBurst": 2396,
+    "untilAllClosed": 49488,
+    "unfinishedCalls": 0
+  },
+  "webhooks": {
+    "sent": 550,
+    "results": {
+      "created": 500,
+      "duplicate": 50
+    },
+    "responseMs": {
+      "count": 550,
+      "p50": 1499,
+      "p95": 2244,
+      "p99": 2324,
+      "max": 2331
+    }
+  },
+  "accepts": {
+    "outcomes": {
+      "already_taken": 1070,
+      "won": 435,
+      "offer_not_available": 37
+    },
+    "responseMs": {
+      "count": 1542,
+      "p50": 106,
+      "p95": 1518,
+      "p99": 2669,
+      "max": 4321
+    }
+  },
+  "clientDeliveryMs": {
+    "count": 500,
+    "p50": 16495,
+    "p95": 28327,
+    "p99": 29148,
+    "max": 29374
+  },
+  "realtime": {
+    "messages": 24661,
+    "megabytes": 184
+  },
+  "peakDatabaseConnections": 20,
+  "serverErrors": {
+    "codes": {
+      "P2034": 4
+    },
+    "sample": [
+      "Error [PrismaClientKnownRequestError]: ",
+      "    driverAdapterError: Error [DriverAdapterError]: TransactionWriteConflict",
+      "Error [PrismaClientKnownRequestError]: ",
+      "    driverAdapterError: Error [DriverAdapterError]: TransactionWriteConflict",
+      "Error [PrismaClientKnownRequestError]: ",
+      "    driverAdapterError: Error [DriverAdapterError]: TransactionWriteConflict",
+      "Error [PrismaClientKnownRequestError]: ",
+      "    driverAdapterError: Error [DriverAdapterError]: TransactionWriteConflict"
+    ]
+  },
+  "calls": {
+    "total": 500,
+    "byStatus": {
+      "NO_ANSWER": 65,
+      "COMPLETED": 435
+    },
+    "endReasons": {
+      "ring_timeout": 65,
+      "ninguna": 435
+    },
+    "everAssigned": 435
+  },
+  "offers": {
+    "total": 18002,
+    "delivered": 17496,
+    "byStatus": {
+      "CANCELLED": 17263,
+      "EXPIRED": 304,
+      "ACCEPTED": 435
+    }
+  },
+  "invariants": {
+    "callsAssignedMoreThanOnce": 0,
+    "callsWithTwoAcceptedOffers": 0,
+    "agentsWithOverlappingCalls": 0
+  },
+  "latencyMs": {
+    "receivedToOffered": {
+      "count": 500,
+      "p50": 14907,
+      "p95": 26006,
+      "p99": 26737,
+      "max": 27003
+    },
+    "offeredToDelivered": {
+      "count": 17496,
+      "p50": 123,
+      "p95": 259,
+      "p99": 318,
+      "max": 1259
+    },
+    "receivedToFirstDelivery": {
+      "count": 500,
+      "p50": 15021,
+      "p95": 26106,
+      "p99": 26869,
+      "max": 27080
+    },
+    "receivedToFirstAssignment": {
+      "count": 435,
+      "p50": 22924,
+      "p95": 42971,
+      "p99": 44423,
+      "max": 44990
+    },
+    "assignedToConnected": {
+      "count": 435,
+      "p50": 564,
+      "p95": 680,
+      "p99": 1641,
+      "max": 1669
+    }
+  }
+}

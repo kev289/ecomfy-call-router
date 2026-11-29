@@ -1,0 +1,140 @@
+{
+  "measuredAt": "2026-11-29T18:27:58.457Z",
+  "label": "paso2",
+  "condition": "build de producción (next build + server.ts con NODE_ENV=production)",
+  "notes": "Cliente de carga, servidor y PostgreSQL en la misma máquina",
+  "config": {
+    "calls": 500,
+    "agents": 50,
+    "reactionMs": 300,
+    "readyMs": 500,
+    "connectMs": 500,
+    "talkMs": 2000,
+    "duplicateEvery": 10,
+    "timeoutMs": 180000
+  },
+  "environment": {
+    "commit": "6c9c36d",
+    "uncommittedChanges": true,
+    "buildId": "WM-5vKn20mLGA9NdQ0McH",
+    "node": "v24.21.0",
+    "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Linux 7.3.3-200.fc44.x86_64",
+    "loadAverageAtStart": 2.31,
+    "otherAppOnPort3000": false
+  },
+  "durationMs": {
+    "webhookBurst": 2242,
+    "untilAllClosed": 50334,
+    "unfinishedCalls": 0
+  },
+  "webhooks": {
+    "sent": 550,
+    "results": {
+      "created": 500,
+      "duplicate": 50
+    },
+    "responseMs": {
+      "count": 550,
+      "p50": 1446,
+      "p95": 2096,
+      "p99": 2159,
+      "max": 2168
+    }
+  },
+  "accepts": {
+    "outcomes": {
+      "already_taken": 1064,
+      "won": 451,
+      "offer_not_available": 40
+    },
+    "responseMs": {
+      "count": 1555,
+      "p50": 88,
+      "p95": 1762,
+      "p99": 6829,
+      "max": 8459
+    }
+  },
+  "clientDeliveryMs": {
+    "count": 500,
+    "p50": 12521,
+    "p95": 17696,
+    "p99": 18021,
+    "max": 18130
+  },
+  "realtime": {
+    "messages": 23837,
+    "megabytes": 80
+  },
+  "peakDatabaseConnections": 20,
+  "serverErrors": {
+    "codes": {},
+    "sample": []
+  },
+  "calls": {
+    "total": 500,
+    "byStatus": {
+      "COMPLETED": 451,
+      "NO_ANSWER": 49
+    },
+    "endReasons": {
+      "ninguna": 451,
+      "ring_timeout": 49
+    },
+    "everAssigned": 451
+  },
+  "offers": {
+    "total": 25767,
+    "delivered": 24787,
+    "byStatus": {
+      "CANCELLED": 24989,
+      "ACCEPTED": 451,
+      "EXPIRED": 327
+    }
+  },
+  "invariants": {
+    "callsAssignedMoreThanOnce": 0,
+    "callsWithTwoAcceptedOffers": 0,
+    "agentsWithOverlappingCalls": 0
+  },
+  "latencyMs": {
+    "receivedToOffered": {
+      "count": 500,
+      "p50": 10924,
+      "p95": 15550,
+      "p99": 15844,
+      "max": 15900
+    },
+    "offeredToDelivered": {
+      "count": 24787,
+      "p50": 116,
+      "p95": 257,
+      "p99": 295,
+      "max": 401
+    },
+    "receivedToFirstDelivery": {
+      "count": 500,
+      "p50": 11105,
+      "p95": 15642,
+      "p99": 15894,
+      "max": 15999
+    },
+    "receivedToFirstAssignment": {
+      "count": 451,
+      "p50": 26719,
+      "p95": 43163,
+      "p99": 44791,
+      "max": 44955
+    },
+    "assignedToConnected": {
+      "count": 451,
+      "p50": 543,
+      "p95": 607,
+      "p99": 636,
+      "max": 696
+    }
+  }
+}

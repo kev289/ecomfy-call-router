@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
-import type { CallProgressEvent, FailureReason, TelephonyProvider } from "./telephony";
+import {
+  SIMULATOR,
+  type CallProgressEvent,
+  type FailureReason,
+  type TelephonyProvider,
+} from "./telephony";
 
 type Options = { connectMs: number; autoEndMs?: number };
 
 type Emit = (event: CallProgressEvent) => Promise<unknown>;
-
-export const SIMULATOR = "simulator";
 
 export class SimulatedProvider implements TelephonyProvider {
   private connecting = new Map<string, NodeJS.Timeout>();

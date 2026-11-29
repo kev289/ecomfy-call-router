@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AgentView } from "../services/views.service";
 import { WORK_STATE_LABELS } from "./labels";
 import { post, useLive } from "./use-live";
 
 const MESSAGES: Record<string, string> = {
-  won: "Ganaste la llamada",
   already_taken: "La llamada ya fue tomada",
   offer_not_available: "La oferta ya no está disponible",
   agent_not_available: "No estás disponible",
@@ -25,6 +24,13 @@ export function useNow() {
 export function AgentPanel({ agentId }: { agentId: string }) {
   const { view, connected, notice, setNotice, send } = useLive<AgentView>(`agentId=${agentId}`);
   const now = useNow();
+  const seenOffers = useRef(new Set<string>());
+
+  useEffect(() => {
+    const unseen = view?.offers.filter((o) => !seenOffers.current.has(o.id)) ?? [];
+    for (const offer of unseen) seenOffers.current.add(offer.id);
+    if (unseen.length > 0) setNotice(undefined);
+  }, [view, setNotice]);
 
   useEffect(() => {
     const offerIds = view?.offers.filter((o) => !o.deliveredAt).map((o) => o.id) ?? [];
@@ -33,8 +39,10 @@ export function AgentPanel({ agentId }: { agentId: string }) {
 
   if (!view) return <p>Conectando…</p>;
   const { agent, offers, currentCall } = view;
-  const seconds = (until: string | Date) =>
+  const secondsUntil = (until: string | Date) =>
     Math.max(0, Math.ceil((new Date(until).getTime() - now) / 1000));
+  const secondsSince = (since: string | Date) =>
+    Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000));
 
   async function answer(offerId: string, action: "accept" | "reject") {
     const { data } = await post(`/api/offers/${offerId}/${action}`, { agentId });
@@ -52,7 +60,12 @@ export function AgentPanel({ agentId }: { agentId: string }) {
 
       {currentCall && (
         <article>
-          <h3>{currentCall.status === "ASSIGNED" ? "Conectando…" : "En llamada"}</h3>
+          <h3>
+            {currentCall.status === "ASSIGNED"
+              ? `Conectando… ${secondsSince(currentCall.assignedAt!)} s`
+              : "En llamada"}
+          </h3>
+          <p role="status">Ganaste la llamada</p>
           <p>
             {currentCall.fromNumber} · {currentCall.campaign} · {currentCall.product}
           </p>
@@ -75,7 +88,7 @@ export function AgentPanel({ agentId }: { agentId: string }) {
           <p>
             {call.isPriority && <strong>Prioritaria · </strong>}
             {call.fromNumber} · {call.campaign} · {call.product}
-            {call.ringExpiresAt && ` · ${seconds(call.ringExpiresAt)} s`}
+            {call.ringExpiresAt && ` · ${secondsUntil(call.ringExpiresAt)} s`}
           </p>
           <button onClick={() => answer(id, "accept")}>Aceptar</button>
           <button onClick={() => answer(id, "reject")}>Rechazar</button>

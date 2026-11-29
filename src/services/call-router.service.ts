@@ -5,7 +5,8 @@ import { notifyAgent, publishChange } from "../realtime/bus";
 import { markReady } from "./agents.service";
 import { applyCallProgress } from "./call-progress.service";
 import { claimCall } from "./claim-call.service";
-import { dispatchQueue, expireCall, offerCall, rejectOffer, settleCall } from "./distribution.service";
+import { requestDispatch } from "./dispatcher";
+import { expireCall, rejectOffer, settleCall } from "./distribution.service";
 import { receiveCall } from "./intake.service";
 
 const globalForTelephony = globalThis as unknown as { telephony?: TelephonyProvider };
@@ -18,15 +19,17 @@ const telephony = (globalForTelephony.telephony ??= new SimulatedProvider(handle
 export async function handleTelephonyEvent(event: TelephonyEvent) {
   if (event.type === "call.incoming") {
     const received = await receiveCall(event);
-    if (received.result === "created") await offerCall(received.callId);
-    publishChange();
+    if (received.result === "created") {
+      publishChange();
+      void requestDispatch();
+    }
     return received;
   }
 
   const progress = await applyCallProgress(event);
   if (progress.result === "applied") {
-    await dispatchQueue();
     publishChange();
+    void requestDispatch();
   }
   return progress;
 }
@@ -44,16 +47,16 @@ export async function acceptOffer(offerId: string, agentId: string) {
   for (const callId of new Set(result.affectedCallIds)) {
     await settleCall(callId);
   }
-  await dispatchQueue();
   publishChange();
+  void requestDispatch();
   return result;
 }
 
 export async function declineOffer(offerId: string, agentId: string) {
   const rejected = await rejectOffer(offerId, agentId);
   if (rejected) {
-    await dispatchQueue();
     publishChange();
+    void requestDispatch();
   }
   return rejected;
 }
@@ -70,16 +73,16 @@ export async function hangupCall(callId: string, agentId?: string) {
 export async function agentReady(agentId: string) {
   const ready = await markReady(agentId);
   if (ready) {
-    await dispatchQueue();
     publishChange();
+    void requestDispatch();
   }
   return ready;
 }
 
 export async function connectAgent(agentId: string) {
   await prisma.agent.update({ where: { id: agentId }, data: { isOnline: true } });
-  await dispatchQueue();
   publishChange();
+  void requestDispatch();
 }
 
 export async function disconnectAgent(agentId: string) {
@@ -90,8 +93,8 @@ export async function disconnectAgent(agentId: string) {
     await settleCall(callId);
   }
   await cancelOrphanedAssignments();
-  await dispatchQueue();
   publishChange();
+  void requestDispatch();
 }
 
 async function cancelOrphanedAssignments() {
@@ -133,7 +136,7 @@ export async function sweep() {
     data: { workState: "IDLE", wrapUpEndsAt: null },
   });
   await cancelOrphanedAssignments();
-  changed = (await dispatchQueue()) || changed || rested.count > 0;
 
-  if (changed) publishChange();
+  if (changed || rested.count > 0) publishChange();
+  void requestDispatch();
 }

@@ -108,19 +108,23 @@ export function expireCall(callId: string) {
   });
 }
 
-export async function dispatchQueue() {
+export async function dispatchQueue(onOffered?: () => void) {
   const idle = await prisma.agent.count({ where: { isOnline: true, workState: "IDLE" } });
-  if (idle === 0) return false;
-
   const waiting = await prisma.call.findMany({
-    where: { status: { in: ["RECEIVED", "QUEUED"] } },
+    where: { status: { in: idle > 0 ? ["RECEIVED", "QUEUED"] : ["RECEIVED"] } },
     orderBy: [{ isPriority: "desc" }, { receivedAt: "asc" }],
     select: { id: true },
   });
 
   let changed = false;
   for (const { id } of waiting) {
-    changed = (await offerCall(id)) || changed;
+    try {
+      if (!(await offerCall(id))) continue;
+      changed = true;
+      onOffered?.();
+    } catch (error) {
+      console.error("No se pudo distribuir", id, error);
+    }
   }
   return changed;
 }
