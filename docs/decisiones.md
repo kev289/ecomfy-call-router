@@ -136,11 +136,14 @@ El enunciado no define si son actuales o acumulados; esta es la interpretación 
 | Llamadas asignadas alguna vez | Acumulado | Llamadas distintas con evento `CALL_ASSIGNED`; una reasignada cuenta una vez |
 | Llamadas sin respuesta | Acumulado | `NO_ANSWER` |
 | Llamadas abandonadas | Acumulado | `ABANDONED`, aunque antes se hayan asignado |
-| Tiempo promedio de asignación | Histórico | `assignedAt - receivedAt` de las llamadas que conservan `assignedAt` |
+| Tiempo promedio de primera asignación | Histórico | De `receivedAt` al primer evento `CALL_ASSIGNED` de cada llamada |
 
 - Los acumulados abarcan toda la base, no solo el día ni las 50 llamadas de la tabla.
 - No deben sumarse entre sí: una llamada asignada y luego abandonada cuenta en ambos.
-- El promedio no cubre las mismas llamadas que "asignadas alguna vez": un reencolado borra `assignedAt`.
+- El promedio cubre las mismas llamadas que "asignadas alguna vez". La columna "Primera asignación" de la tabla usa la misma definición.
+- Una reasignación o un fallo posterior no cambian ese tiempo. El costo de recuperarse no se mide ahí.
+- `receivedAt` y la hora del evento se toman del reloj del servidor Node, antes de confirmar cada transacción. No usan el reloj de PostgreSQL ni el del navegador.
+- Al volver a la cola, o terminar en `NO_ANSWER` por un fallo sin tiempo restante, se borran el ganador y `assignedAt`. Los eventos se conservan.
 
 **Razón:** Separar lo que pasa ahora de lo que ya pasó, y que una asignación hecha no desaparezca del conteo si la llamada cambia de estado
 
