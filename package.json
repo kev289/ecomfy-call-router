@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "docker compose up -d --wait db && prisma generate && prisma migrate deploy && vitest run",
+    "test": "docker compose up -d --wait db && prisma generate && vitest run",
     "dev": "docker compose up -d --wait db && prisma generate && prisma migrate deploy && tsx --env-file=.env server.ts",
     "build": "next build",
-    "start": "cross-env NODE_ENV=production tsx --env-file=.env server.ts",
+    "start": "prisma migrate deploy && cross-env NODE_ENV=production tsx --env-file=.env server.ts",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
     "db:up": "docker compose up -d --wait db"

@@ -1,0 +1,139 @@
+import { prisma } from "../lib/prisma";
+import { SimulatedProvider } from "../providers/simulated.provider";
+import type { TelephonyEvent, TelephonyProvider } from "../providers/telephony";
+import { notifyAgent, publishChange } from "../realtime/bus";
+import { markReady } from "./agents.service";
+import { applyCallProgress } from "./call-progress.service";
+import { claimCall } from "./claim-call.service";
+import { dispatchQueue, expireCall, offerCall, rejectOffer, settleCall } from "./distribution.service";
+import { receiveCall } from "./intake.service";
+
+const globalForTelephony = globalThis as unknown as { telephony?: TelephonyProvider };
+
+const telephony = (globalForTelephony.telephony ??= new SimulatedProvider(handleTelephonyEvent, {
+  connectMs: Number(process.env.SIM_CONNECT_MS ?? 1500),
+  autoEndMs: Number(process.env.SIM_CALL_MS ?? 0) || undefined,
+}));
+
+export async function handleTelephonyEvent(event: TelephonyEvent) {
+  if (event.type === "call.incoming") {
+    const received = await receiveCall(event);
+    if (received.result === "created") await offerCall(received.callId);
+    publishChange();
+    return received;
+  }
+
+  const progress = await applyCallProgress(event);
+  if (progress.result === "applied") {
+    await dispatchQueue();
+    publishChange();
+  }
+  return progress;
+}
+
+export async function acceptOffer(offerId: string, agentId: string) {
+  const result = await claimCall({ offerId, agentId });
+  if (result.outcome !== "won") return result;
+
+  const call = await prisma.call.findUniqueOrThrow({ where: { id: result.callId } });
+  if (call.status === "ASSIGNED") telephony.connect(call.providerCallId);
+
+  for (const loser of result.cancelledAgentIds) {
+    notifyAgent(loser, { type: "offer_taken", callId: result.callId });
+  }
+  for (const callId of new Set(result.affectedCallIds)) {
+    await settleCall(callId);
+  }
+  await dispatchQueue();
+  publishChange();
+  return result;
+}
+
+export async function declineOffer(offerId: string, agentId: string) {
+  const rejected = await rejectOffer(offerId, agentId);
+  if (rejected) {
+    await dispatchQueue();
+    publishChange();
+  }
+  return rejected;
+}
+
+export async function hangupCall(callId: string, agentId?: string) {
+  const call = await prisma.call.findUnique({ where: { id: callId } });
+  if (!call || call.endedAt) return false;
+  if (agentId && (call.winnerAgentId !== agentId || call.status !== "IN_PROGRESS")) return false;
+
+  telephony.hangup(call.providerCallId);
+  return true;
+}
+
+export async function agentReady(agentId: string) {
+  const ready = await markReady(agentId);
+  if (ready) {
+    await dispatchQueue();
+    publishChange();
+  }
+  return ready;
+}
+
+export async function connectAgent(agentId: string) {
+  await prisma.agent.update({ where: { id: agentId }, data: { isOnline: true } });
+  await dispatchQueue();
+  publishChange();
+}
+
+export async function disconnectAgent(agentId: string) {
+  await prisma.agent.updateMany({ where: { id: agentId }, data: { isOnline: false } });
+
+  const offers = await prisma.callOffer.findMany({ where: { agentId, status: "PENDING" } });
+  for (const { callId } of offers) {
+    await settleCall(callId);
+  }
+  await cancelOrphanedAssignments();
+  await dispatchQueue();
+  publishChange();
+}
+
+async function cancelOrphanedAssignments() {
+  const calls = await prisma.call.findMany({
+    where: { status: "ASSIGNED", winner: { isOnline: false } },
+  });
+  for (const call of calls) {
+    telephony.cancel(call.providerCallId, "agent_disconnected");
+  }
+}
+
+export async function sweep() {
+  const now = new Date();
+  let changed = false;
+
+  const expired = await prisma.call.findMany({
+    where: {
+      OR: [
+        { status: "RINGING", ringExpiresAt: { lte: now } },
+        { status: { in: ["RECEIVED", "QUEUED"] }, deadlineAt: { lte: now } },
+      ],
+    },
+    select: { id: true },
+  });
+  for (const { id } of expired) {
+    changed = (await expireCall(id)) || changed;
+  }
+
+  const orphaned = await prisma.call.findMany({
+    where: { status: "RINGING", offers: { none: { status: "PENDING", agent: { isOnline: true } } } },
+    select: { id: true },
+  });
+  for (const { id } of orphaned) {
+    changed = (await settleCall(id)) || changed;
+  }
+
+  const rested = await prisma.agent.updateMany({
+    where: { workState: "WRAP_UP", wrapUpEndsAt: { lte: now } },
+    data: { workState: "IDLE", wrapUpEndsAt: null },
+  });
+  await cancelOrphanedAssignments();
+  changed = (await dispatchQueue()) || changed || rested.count > 0;
+
+  if (changed) publishChange();
+}
