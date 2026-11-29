@@ -1,4 +1,4 @@
-import type { Call } from "../lib/generated/client";
+import { Prisma, type Call } from "../lib/generated/client";
 import { prisma } from "../lib/prisma";
 import { listAgents } from "./agents.service";
 
@@ -28,20 +28,66 @@ function callTimes(call: Call, events: TimelineEvent[]) {
   };
 }
 
+export async function agentViews(agentIds: string[]) {
+  const [agents, offers, currentCalls] = await Promise.all([
+    prisma.agent.findMany({
+      where: { id: { in: agentIds } },
+      select: { id: true, name: true, isOnline: true, workState: true },
+    }),
+    prisma.callOffer.findMany({
+      where: { agentId: { in: agentIds }, status: "PENDING", call: { status: "RINGING" } },
+      select: {
+        id: true,
+        agentId: true,
+        deliveredAt: true,
+        call: {
+          select: {
+            providerCallId: true,
+            fromNumber: true,
+            campaign: true,
+            product: true,
+            isPriority: true,
+            ringExpiresAt: true,
+          },
+        },
+      },
+      orderBy: [{ call: { isPriority: "desc" } }, { call: { receivedAt: "asc" } }],
+    }),
+    prisma.call.findMany({
+      where: { winnerAgentId: { in: agentIds }, status: { in: ["ASSIGNED", "IN_PROGRESS"] } },
+      select: {
+        id: true,
+        winnerAgentId: true,
+        status: true,
+        fromNumber: true,
+        campaign: true,
+        product: true,
+        assignedAt: true,
+      },
+    }),
+  ]);
+
+  const offersByAgent = new Map<string, Omit<(typeof offers)[number], "agentId">[]>();
+  for (const { agentId, ...offer } of offers) {
+    const list = offersByAgent.get(agentId);
+    if (list) list.push(offer);
+    else offersByAgent.set(agentId, [offer]);
+  }
+
+  return new Map(
+    agents.map((agent) => [
+      agent.id,
+      {
+        agent,
+        offers: offersByAgent.get(agent.id) ?? [],
+        currentCall: currentCalls.find((call) => call.winnerAgentId === agent.id) ?? null,
+      },
+    ]),
+  );
+}
+
 export async function agentView(agentId: string) {
-  const agent = await prisma.agent.findUnique({ where: { id: agentId } });
-  if (!agent) return null;
-
-  const offers = await prisma.callOffer.findMany({
-    where: { agentId, status: "PENDING", call: { status: "RINGING" } },
-    include: { call: true },
-    orderBy: [{ call: { isPriority: "desc" } }, { call: { receivedAt: "asc" } }],
-  });
-  const currentCall = await prisma.call.findFirst({
-    where: { winnerAgentId: agentId, status: { in: ["ASSIGNED", "IN_PROGRESS"] } },
-  });
-
-  return { agent, offers, currentCall };
+  return (await agentViews([agentId])).get(agentId) ?? null;
 }
 
 export async function monitorView() {
@@ -108,8 +154,17 @@ export type AgentView = NonNullable<Awaited<ReturnType<typeof agentView>>>;
 export type MonitorView = Awaited<ReturnType<typeof monitorView>>;
 
 export async function markDelivered(agentId: string, offerIds: string[]) {
-  await prisma.callOffer.updateMany({
-    where: { id: { in: offerIds }, agentId, deliveredAt: null },
-    data: { deliveredAt: new Date() },
+  if (offerIds.length === 0) return;
+
+  await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "CallOffer"
+      WHERE "id" IN (${Prisma.join(offerIds)}) AND "agentId" = ${agentId} AND "deliveredAt" IS NULL
+      ORDER BY "id"
+      FOR UPDATE`;
+    await tx.callOffer.updateMany({
+      where: { id: { in: locked.map((o) => o.id) } },
+      data: { deliveredAt: new Date() },
+    });
   });
 }
