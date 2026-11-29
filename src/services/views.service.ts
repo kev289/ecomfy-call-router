@@ -5,10 +5,24 @@ import { listAgents } from "./agents.service";
 const elapsed = (from: Date | null, to: Date | null) =>
   from && to ? to.getTime() - from.getTime() : null;
 
-function callTimes(call: Call) {
-  const ringEnd = call.assignedAt ?? call.endedAt ?? (call.status === "RINGING" ? new Date() : null);
+const RING_END_EVENTS = ["CALL_ASSIGNED", "CALL_REQUEUED", "CALL_NO_ANSWER", "CALL_ABANDONED"];
+
+type TimelineEvent = { type: string; createdAt: Date };
+
+function lastRingEnd(events: TimelineEvent[]) {
+  let end: Date | null = null;
+  for (const event of events) {
+    if (event.type === "CALL_OFFERED") end = null;
+    else if (RING_END_EVENTS.includes(event.type)) end ??= event.createdAt;
+  }
+  return end;
+}
+
+function callTimes(call: Call, events: TimelineEvent[]) {
+  const firstAssignment = events.find((e) => e.type === "CALL_ASSIGNED")?.createdAt ?? null;
+  const ringEnd = lastRingEnd(events) ?? (call.status === "RINGING" ? new Date() : null);
   return {
-    assignmentMs: elapsed(call.receivedAt, call.assignedAt),
+    firstAssignmentMs: elapsed(call.receivedAt, firstAssignment),
     ringMs: elapsed(call.ringStartedAt, ringEnd),
     connectMs: elapsed(call.assignedAt, call.connectedAt),
   };
@@ -35,14 +49,25 @@ export async function monitorView() {
     prisma.call.findMany({
       orderBy: { receivedAt: "desc" },
       take: 50,
-      include: { winner: { select: { name: true } } },
+      include: {
+        winner: { select: { name: true } },
+        events: {
+          where: { type: { in: ["CALL_OFFERED", ...RING_END_EVENTS] } },
+          select: { type: true, createdAt: true },
+          orderBy: { id: "asc" },
+        },
+      },
     }),
     listAgents(),
     prisma.call.groupBy({ by: ["status"], _count: true }),
     prisma.call.count({ where: { events: { some: { type: "CALL_ASSIGNED" } } } }),
     prisma.$queryRaw<{ ms: number | null }[]>`
-      SELECT (AVG(EXTRACT(EPOCH FROM ("assignedAt" - "receivedAt"))) * 1000)::float AS ms
-      FROM "Call" WHERE "assignedAt" IS NOT NULL`,
+      SELECT (AVG(EXTRACT(EPOCH FROM (first."at" - c."receivedAt"))) * 1000)::float AS ms
+      FROM "Call" c
+      JOIN (
+        SELECT "callId", MIN("createdAt") AS "at" FROM "CallEvent"
+        WHERE "type" = 'CALL_ASSIGNED' GROUP BY "callId"
+      ) first ON first."callId" = c."id"`,
     prisma.callOffer.findMany({
       distinct: ["agentId", "callId"],
       select: { agentId: true, callId: true },
@@ -68,9 +93,9 @@ export async function monitorView() {
       abandoned: count("ABANDONED"),
       availableAgents: agents.filter((a) => a.status === "available").length,
       busyAgents: agents.filter((a) => a.status === "busy").length,
-      avgAssignmentMs: assignment[0]?.ms ?? null,
+      avgFirstAssignmentMs: assignment[0]?.ms ?? null,
     },
-    calls: calls.map((call) => ({ ...call, ...callTimes(call) })),
+    calls: calls.map(({ events, ...call }) => ({ ...call, ...callTimes(call, events) })),
     agents: agents.map((agent) => ({
       ...agent,
       received: offers.filter((o) => o.agentId === agent.id).length,

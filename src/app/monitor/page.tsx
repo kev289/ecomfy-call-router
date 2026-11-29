@@ -66,14 +66,16 @@ export default function MonitorPage() {
             {label}: {view.indicators[key as keyof typeof TOTALS]}
           </li>
         ))}
-        <li>Tiempo promedio de asignación: {seconds(view.indicators.avgAssignmentMs)}</li>
+        <li>
+          Tiempo promedio de primera asignación: {seconds(view.indicators.avgFirstAssignmentMs)}
+        </li>
       </ul>
 
       <h2>Llamadas (últimas 50)</h2>
       <table>
         <thead>
           <tr>
-            {["ID", "Campaña", "Producto", "Entrada", "Estado", "Ganador", "Asignación", "Timbre", "Conexión", ""].map(
+            {["ID", "Campaña", "Producto", "Entrada", "Estado", "Ganador", "Primera asignación", "Último timbre", "Conexión", ""].map(
               (title) => (
                 <th key={title}>{title}</th>
               ),
@@ -89,7 +91,7 @@ export default function MonitorPage() {
               <td>{new Date(call.receivedAt).toLocaleTimeString()}</td>
               <td>{CALL_STATUS_LABELS[call.status]}</td>
               <td>{call.winner?.name ?? "—"}</td>
-              <td>{seconds(call.assignmentMs)}</td>
+              <td>{seconds(call.firstAssignmentMs)}</td>
               <td>{seconds(call.ringMs)}</td>
               <td>{seconds(call.connectMs)}</td>
               <td>

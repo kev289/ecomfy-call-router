@@ -64,7 +64,9 @@ async function runClaim(
   await cancelOffers(tx, sameCall, "call_taken");
   await cancelOffers(tx, otherCalls, "agent_busy");
 
-  await tx.callEvent.create({ data: { callId, agentId, type: "CALL_ASSIGNED" } });
+  await tx.callEvent.create({
+    data: { callId, agentId, type: "CALL_ASSIGNED", createdAt: now },
+  });
 
   return {
     outcome: "won",
