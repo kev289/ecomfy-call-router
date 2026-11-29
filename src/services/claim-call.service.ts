@@ -1,5 +1,6 @@
 import type { Prisma } from "../lib/generated/client";
 import { prisma } from "../lib/prisma";
+import { lockPendingOffers, type LockedOffer } from "./locks";
 
 type ClaimInput = { offerId: string; agentId: string };
 
@@ -71,16 +72,6 @@ async function runClaim(
     cancelledAgentIds: sameCall.map((o) => o.agentId),
     affectedCallIds: otherCalls.map((o) => o.callId),
   };
-}
-
-type LockedOffer = { id: string; callId: string; agentId: string };
-
-function lockPendingOffers(tx: Prisma.TransactionClient, callId: string, agentId: string) {
-  return tx.$queryRaw<LockedOffer[]>`
-    SELECT "id", "callId", "agentId" FROM "CallOffer"
-    WHERE "status" = 'PENDING' AND ("callId" = ${callId} OR "agentId" = ${agentId})
-    ORDER BY "id"
-    FOR UPDATE`;
 }
 
 function cancelOffers(tx: Prisma.TransactionClient, offers: LockedOffer[], reason: string) {
