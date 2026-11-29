@@ -4,7 +4,7 @@ import { connectAgent, type AgentLog } from "./load/agent";
 import { describeEnvironment, isUp, sleep, startServer } from "./load/environment";
 import { readDatabase } from "./load/report";
 import { summarize, tally } from "./load/stats";
-import { SIMULATOR } from "../src/providers/simulated.provider";
+import { SIMULATOR } from "../src/providers/telephony";
 
 const setting = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
 
@@ -124,6 +124,7 @@ try {
   const errorLines = errors.join("").split("\n");
   const results = {
     measuredAt: new Date().toISOString(),
+    label: process.env.LABEL ?? "sin-etiqueta",
     condition: "build de producción (next build + server.ts con NODE_ENV=production)",
     notes: "Cliente de carga, servidor y PostgreSQL en la misma máquina",
     config,
@@ -148,7 +149,7 @@ try {
   };
 
   mkdirSync("load-results", { recursive: true });
-  const file = `load-results/${config.calls}x${config.agents}-${results.measuredAt.replaceAll(":", "-").slice(0, 19)}.json`;
+  const file = `load-results/${config.calls}x${config.agents}-${results.label}-${results.measuredAt.replaceAll(":", "-").slice(0, 19)}.json`;
   writeFileSync(file, JSON.stringify(results, null, 2) + "\n");
   console.log(JSON.stringify(results, null, 2));
   console.log(`Resultados guardados en ${file}`);
