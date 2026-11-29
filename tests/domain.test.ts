@@ -1,0 +1,40 @@
+import { expect, expectTypeOf, test } from "vitest";
+import { agentStatus, type AgentWorkState } from "../src/domain/agent-status";
+import { CALL_TRANSITIONS, canTransition, isTerminal, type CallStatus } from "../src/domain/call-state";
+import { extendedDeadline, ringExpiry } from "../src/domain/timing";
+import * as db from "../src/lib/generated/enums";
+
+const at = (seconds: number) => new Date(seconds * 1000);
+
+test("los estados del dominio coinciden con los de la base", () => {
+  expect(Object.keys(CALL_TRANSITIONS).sort()).toEqual(Object.values(db.CallStatus).sort());
+  expectTypeOf<CallStatus>().toEqualTypeOf<db.CallStatus>();
+  expectTypeOf<AgentWorkState>().toEqualTypeOf<db.AgentWorkState>();
+});
+
+test("solo permite las transiciones definidas", () => {
+  expect(canTransition("RINGING", "ASSIGNED")).toBe(true);
+  expect(canTransition("IN_PROGRESS", "ABANDONED")).toBe(false);
+  expect(canTransition("COMPLETED", "RINGING")).toBe(false);
+});
+
+test("los estados terminales son tres", () => {
+  const terminal = (Object.keys(CALL_TRANSITIONS) as CallStatus[]).filter(isTerminal);
+  expect(terminal).toEqual(["COMPLETED", "NO_ANSWER", "ABANDONED"]);
+});
+
+test("el timbre nunca supera la fecha límite", () => {
+  expect(ringExpiry(at(0), at(45))).toEqual(at(20));
+  expect(ringExpiry(at(35), at(45))).toEqual(at(45));
+});
+
+test("la extensión solo alarga cuando queda poco tiempo", () => {
+  expect(extendedDeadline(at(45), at(10))).toEqual(at(45));
+  expect(extendedDeadline(at(45), at(40))).toEqual(at(60));
+});
+
+test("el estado visible combina conexión y trabajo", () => {
+  expect(agentStatus(false, "IDLE")).toBe("disconnected");
+  expect(agentStatus(true, "IDLE")).toBe("available");
+  expect(agentStatus(true, "WRAP_UP")).toBe("busy");
+});
