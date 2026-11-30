@@ -17,6 +17,7 @@ export type AgentLog = {
   bytes: number;
 };
 
+// Simula un agente en la prueba de carga: acepta ofertas y se marca listo después del wrap-up
 export function connectAgent(log: AgentLog, options: Options) {
   const { base, agentId, reactionMs, readyMs } = options;
   const socket = new WebSocket(`${base.replace("http", "ws")}/ws?agentId=${agentId}`);
