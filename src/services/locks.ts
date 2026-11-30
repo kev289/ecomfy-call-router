@@ -12,6 +12,14 @@ export function lockPendingOffers(tx: Prisma.TransactionClient, callId: string, 
     FOR UPDATE`;
 }
 
+export function lockAgentPendingOffers(tx: Prisma.TransactionClient, agentId: string) {
+  return tx.$queryRaw<LockedOffer[]>`
+    SELECT "id", "callId", "agentId" FROM "CallOffer"
+    WHERE "status" = 'PENDING' AND "agentId" = ${agentId}
+    ORDER BY "id"
+    FOR UPDATE`;
+}
+
 export async function lockCall(tx: Prisma.TransactionClient, callId: string) {
   await tx.$queryRaw`SELECT "id" FROM "Call" WHERE "id" = ${callId} FOR NO KEY UPDATE`;
   return tx.call.findUniqueOrThrow({ where: { id: callId } });

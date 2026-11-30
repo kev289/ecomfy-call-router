@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma";
 import { SimulatedProvider } from "../providers/simulated.provider";
 import type { TelephonyEvent, TelephonyProvider } from "../providers/telephony";
 import { notifyAgent, publishChange } from "../realtime/bus";
-import { markReady } from "./agents.service";
+import { markReady, setPaused } from "./agents.service";
 import { applyCallProgress } from "./call-progress.service";
 import { claimCall } from "./claim-call.service";
 import { requestDispatch } from "./dispatcher";
@@ -78,6 +78,18 @@ export async function agentReady(agentId: string) {
     void requestDispatch();
   }
   return ready;
+}
+
+export async function pauseAgent(agentId: string, paused: boolean) {
+  const callIds = await setPaused(agentId, paused);
+  if (!callIds) return false;
+
+  for (const callId of new Set(callIds)) {
+    await settleCall(callId);
+  }
+  publishChange();
+  void requestDispatch();
+  return true;
 }
 
 export async function connectAgent(agentId: string) {

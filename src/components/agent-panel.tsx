@@ -94,6 +94,13 @@ export function AgentPanel({ agentId }: { agentId: string }) {
         </article>
       )}
 
+      {agent.workState === "IDLE" && (
+        <button onClick={() => post(`/api/agents/${agentId}/pause`)}>Pasar a ocupado</button>
+      )}
+      {agent.workState === "PAUSED" && (
+        <button onClick={() => post(`/api/agents/${agentId}/resume`)}>Pasar a disponible</button>
+      )}
+
       {agent.workState === "WRAP_UP" && (
         <button onClick={() => post(`/api/agents/${agentId}/ready`)}>Listo</button>
       )}

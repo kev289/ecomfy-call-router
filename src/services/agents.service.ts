@@ -1,6 +1,7 @@
 import { agentStatus } from "../domain/agent-status";
 import { text, textList } from "../lib/input";
 import { prisma } from "../lib/prisma";
+import { lockAgentPendingOffers } from "./locks";
 
 export function createAgent(input: Record<string, unknown>) {
   return prisma.agent.create({
@@ -26,4 +27,21 @@ export async function markReady(agentId: string) {
     data: { workState: "IDLE", wrapUpEndsAt: null },
   });
   return count === 1;
+}
+
+export function setPaused(agentId: string, paused: boolean) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.agent.updateMany({
+      where: { id: agentId, workState: paused ? "IDLE" : "PAUSED" },
+      data: { workState: paused ? "PAUSED" : "IDLE" },
+    });
+    if (count === 0) return null;
+
+    const offers = paused ? await lockAgentPendingOffers(tx, agentId) : [];
+    await tx.callOffer.updateMany({
+      where: { id: { in: offers.map((o) => o.id) } },
+      data: { status: "EXPIRED", reason: "agent_paused" },
+    });
+    return offers.map((o) => o.callId);
+  });
 }
