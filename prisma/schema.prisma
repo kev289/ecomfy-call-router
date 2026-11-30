@@ -62,7 +62,7 @@ model Call {
   campaign       String
   product        String
   status         CallStatus @default(RECEIVED)
-  winnerAgentId String?
+  winnerAgentId  String?
   endReason      String?
 
   isPriority       Boolean   @default(false)
@@ -88,15 +88,16 @@ model Call {
 // Offers and events
 
 model CallOffer {
-  id          String      @id @default(uuid())
-  callId      String
-  agentId     String
-  round       Int
-  status      OfferStatus @default(PENDING)
-  reason      String?
-  sentAt      DateTime    @default(now()) @db.Timestamptz(3)
-  deliveredAt DateTime?   @db.Timestamptz(3)
-  respondedAt DateTime?   @db.Timestamptz(3)
+  id             String      @id @default(uuid())
+  callId         String
+  agentId        String
+  round          Int
+  status         OfferStatus @default(PENDING)
+  reason         String?
+  sentAt         DateTime    @default(now()) @db.Timestamptz(3)
+  deliveredAt    DateTime?   @db.Timestamptz(3)
+  respondedAt    DateTime?   @db.Timestamptz(3)
+  disconnectedAt DateTime?   @db.Timestamptz(3)
 
   call  Call  @relation(fields: [callId], references: [id], onDelete: Cascade)
   agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)

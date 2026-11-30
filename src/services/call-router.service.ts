@@ -8,6 +8,7 @@ import { claimCall } from "./claim-call.service";
 import { requestDispatch } from "./dispatcher";
 import { expireCall, rejectOffer, settleCall } from "./distribution.service";
 import { receiveCall } from "./intake.service";
+import { markDisconnected, takeMissedOffers } from "./missed-offers.service";
 
 const globalForTelephony = globalThis as unknown as { telephony?: TelephonyProvider };
 
@@ -81,12 +82,15 @@ export async function agentReady(agentId: string) {
 
 export async function connectAgent(agentId: string) {
   await prisma.agent.update({ where: { id: agentId }, data: { isOnline: true } });
+  const missed = await takeMissedOffers(agentId);
+  if (missed.length > 0) notifyAgent(agentId, { type: "missed_offers", offers: missed });
   publishChange();
   void requestDispatch();
 }
 
 export async function disconnectAgent(agentId: string) {
   await prisma.agent.updateMany({ where: { id: agentId }, data: { isOnline: false } });
+  await markDisconnected(agentId);
 
   const offers = await prisma.callOffer.findMany({ where: { agentId, status: "PENDING" } });
   for (const { callId } of offers) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AgentView } from "../services/views.service";
-import { WORK_STATE_LABELS } from "./labels";
+import { MISSED_OUTCOME_LABELS, WORK_STATE_LABELS } from "./labels";
 import { post, useLive } from "./use-live";
 
 const MESSAGES: Record<string, string> = {
@@ -22,7 +22,9 @@ export function useNow() {
 }
 
 export function AgentPanel({ agentId }: { agentId: string }) {
-  const { view, connected, notice, setNotice, send } = useLive<AgentView>(`agentId=${agentId}`);
+  const { view, connected, notice, setNotice, missed, setMissed, send } = useLive<AgentView>(
+    `agentId=${agentId}`,
+  );
   const now = useNow();
   const seenOffers = useRef(new Set<string>());
 
@@ -57,6 +59,21 @@ export function AgentPanel({ agentId }: { agentId: string }) {
         {WORK_STATE_LABELS[agent.workState]}
       </p>
       {notice && <p role="status">{notice}</p>}
+
+      {missed.length > 0 && (
+        <article role="status">
+          <h3>Mientras estabas desconectado</h3>
+          <ul>
+            {missed.map((call) => (
+              <li key={call.callId}>
+                {call.fromNumber} · {call.campaign} · {call.product}:{" "}
+                {MISSED_OUTCOME_LABELS[call.outcome]}
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => setMissed([])}>Entendido</button>
+        </article>
+      )}
 
       {currentCall && (
         <article>
