@@ -2,7 +2,11 @@ import { afterAll, afterEach, expect, test, vi } from "vitest";
 import { prisma } from "../src/lib/prisma";
 import { SIMULATOR } from "../src/providers/telephony";
 import { bus, type Notice } from "../src/realtime/bus";
-import { connectAgent, disconnectAgent } from "../src/services/call-router.service";
+import {
+  connectAgent,
+  disconnectAgent,
+  recoverAfterRestart,
+} from "../src/services/call-router.service";
 import { claimCall } from "../src/services/claim-call.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
@@ -72,4 +76,16 @@ test("si se desconecta con la llamada aceptada, se le informa que volvió a la c
   await connectAgent(ana!.id);
 
   expect(missedFor(ana!.id)).toEqual([["requeued"]]);
+});
+
+test("un reinicio cuenta como desconexión para todas las ofertas pendientes", async () => {
+  const [ana, luis] = await scenario.createAgents(2);
+  await scenario.createRingingCall([ana!, luis!]);
+
+  await recoverAfterRestart();
+  await connectAgent(ana!.id);
+  await connectAgent(luis!.id);
+
+  expect(missedFor(ana!.id)).toEqual([["ringing"]]);
+  expect(missedFor(luis!.id)).toEqual([["ringing"]]);
 });

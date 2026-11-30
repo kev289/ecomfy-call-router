@@ -110,6 +110,19 @@ async function cancelOrphanedAssignments() {
   }
 }
 
+export async function recoverAfterRestart() {
+  await prisma.agent.updateMany({ data: { isOnline: false } });
+  await markDisconnected();
+
+  const calls = await prisma.call.findMany({
+    where: { status: { in: ["ASSIGNED", "IN_PROGRESS"] } },
+    select: { providerCallId: true, status: true },
+  });
+  for (const call of calls) {
+    telephony.resume(call.providerCallId, call.status === "IN_PROGRESS");
+  }
+}
+
 export async function sweep() {
   const now = new Date();
   let changed = false;

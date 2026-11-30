@@ -33,6 +33,7 @@ export interface TelephonyProvider {
   connect(providerCallId: string): void;
   hangup(providerCallId: string): void;
   cancel(providerCallId: string, reason: FailureReason): void;
+  resume(providerCallId: string, connected: boolean): void;
 }
 
 export function parseTelephonyEvent(body: Record<string, unknown>): TelephonyEvent {
