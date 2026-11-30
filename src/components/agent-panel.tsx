@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AgentView } from "../services/views.service";
-import { WORK_STATE_LABELS } from "./labels";
+import type { AgentView } from "@/types/views";
+import { MISSED_OUTCOME_LABELS, WORK_STATE_LABELS } from "./labels";
 import { post, useLive } from "./use-live";
 
 const MESSAGES: Record<string, string> = {
@@ -22,7 +22,9 @@ export function useNow() {
 }
 
 export function AgentPanel({ agentId }: { agentId: string }) {
-  const { view, connected, notice, setNotice, send } = useLive<AgentView>(`agentId=${agentId}`);
+  const { view, connected, notice, setNotice, missed, setMissed, send } = useLive<AgentView>(
+    `agentId=${agentId}`,
+  );
   const now = useNow();
   const seenOffers = useRef(new Set<string>());
 
@@ -58,6 +60,21 @@ export function AgentPanel({ agentId }: { agentId: string }) {
       </p>
       {notice && <p role="status">{notice}</p>}
 
+      {missed.length > 0 && (
+        <article role="status">
+          <h3>Mientras estabas desconectado</h3>
+          <ul>
+            {missed.map((call) => (
+              <li key={call.callId}>
+                {call.fromNumber} · {call.campaign} · {call.product}:{" "}
+                {MISSED_OUTCOME_LABELS[call.outcome]}
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => setMissed([])}>Entendido</button>
+        </article>
+      )}
+
       {currentCall && (
         <article>
           <h3>
@@ -75,6 +92,13 @@ export function AgentPanel({ agentId }: { agentId: string }) {
             </button>
           )}
         </article>
+      )}
+
+      {agent.workState === "IDLE" && (
+        <button onClick={() => post(`/api/agents/${agentId}/pause`)}>Pasar a ocupado</button>
+      )}
+      {agent.workState === "PAUSED" && (
+        <button onClick={() => post(`/api/agents/${agentId}/resume`)}>Pasar a disponible</button>
       )}
 
       {agent.workState === "WRAP_UP" && (

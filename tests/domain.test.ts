@@ -1,8 +1,11 @@
 import { expect, expectTypeOf, test } from "vitest";
-import { agentStatus, type AgentWorkState } from "../src/domain/agent-status";
-import { CALL_TRANSITIONS, canTransition, isTerminal, type CallStatus } from "../src/domain/call-state";
-import { extendedDeadline, ringExpiry } from "../src/domain/timing";
-import * as db from "../src/lib/generated/enums";
+import { agentStatus } from "@/domain/agent-status";
+import { CALL_TRANSITIONS, canTransition, isTerminal } from "@/domain/call-state";
+import type { AgentWorkState } from "@/types/agent";
+import type { CallStatus } from "@/types/call";
+import { missedOutcome } from "@/domain/missed-offer";
+import { extendedDeadline, ringExpiry } from "@/domain/timing";
+import * as db from "@/lib/generated/enums";
 
 const at = (seconds: number) => new Date(seconds * 1000);
 
@@ -37,4 +40,17 @@ test("el estado visible combina conexión y trabajo", () => {
   expect(agentStatus(false, "IDLE")).toBe("disconnected");
   expect(agentStatus(true, "IDLE")).toBe("available");
   expect(agentStatus(true, "WRAP_UP")).toBe("busy");
+});
+
+test.each([
+  ["RINGING", null, true, "ringing"],
+  ["RINGING", null, false, "requeued"],
+  ["QUEUED", null, false, "requeued"],
+  ["ASSIGNED", "luis", false, "taken"],
+  ["COMPLETED", "luis", false, "taken"],
+  ["ASSIGNED", "ana", false, "yours"],
+  ["ABANDONED", "ana", false, "abandoned"],
+  ["NO_ANSWER", null, false, "no_answer"],
+] as const)("al reconectar, una llamada %s con ganador %s y oferta pendiente %s se informa como %s", (status, winnerAgentId, pending, outcome) => {
+  expect(missedOutcome({ status, winnerAgentId }, pending, "ana")).toBe(outcome);
 });

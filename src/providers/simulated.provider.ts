@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
-import {
-  SIMULATOR,
-  type CallProgressEvent,
-  type FailureReason,
-  type TelephonyProvider,
-} from "./telephony";
+import type { CallProgressEvent, FailureReason, TelephonyProvider } from "@/types/telephony";
+import { SIMULATOR } from "./telephony";
 
 type Options = { connectMs: number; autoEndMs?: number };
 
@@ -24,11 +20,7 @@ export class SimulatedProvider implements TelephonyProvider {
 
     const timer = setTimeout(() => {
       this.connecting.delete(providerCallId);
-      const { autoEndMs } = this.options;
-      const autoEnd = autoEndMs
-        ? setTimeout(() => this.hangup(providerCallId), autoEndMs)
-        : undefined;
-      this.connected.set(providerCallId, autoEnd);
+      this.markConnected(providerCallId);
       this.send({ ...this.base(providerCallId), type: "call.connected" });
     }, this.options.connectMs);
 
@@ -44,6 +36,17 @@ export class SimulatedProvider implements TelephonyProvider {
     if (this.connected.has(providerCallId)) return;
     this.clear(providerCallId);
     this.send({ ...this.base(providerCallId), type: "call.failed", reason });
+  }
+
+  resume(providerCallId: string, connected: boolean) {
+    if (!connected) return this.connect(providerCallId);
+    if (!this.connected.has(providerCallId)) this.markConnected(providerCallId);
+  }
+
+  private markConnected(providerCallId: string) {
+    const { autoEndMs } = this.options;
+    const autoEnd = autoEndMs ? setTimeout(() => this.hangup(providerCallId), autoEndMs) : undefined;
+    this.connected.set(providerCallId, autoEnd);
   }
 
   private clear(providerCallId: string) {

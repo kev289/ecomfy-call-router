@@ -1,9 +1,9 @@
-import { searchDeadline } from "../domain/timing";
-import type { Prisma } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
-import type { IncomingCallEvent, TelephonyEvent } from "../providers/telephony";
+import { searchDeadline } from "@/domain/timing";
+import { prisma } from "@/lib/prisma";
+import type { Tx } from "@/types/database";
+import type { IncomingCallEvent, TelephonyEvent } from "@/types/telephony";
 
-export async function recordOnce(tx: Prisma.TransactionClient, event: TelephonyEvent) {
+export async function recordOnce(tx: Tx, event: TelephonyEvent) {
   const { count } = await tx.providerEvent.createMany({
     data: { provider: event.provider, providerEventId: event.eventId, type: event.type },
     skipDuplicates: true,

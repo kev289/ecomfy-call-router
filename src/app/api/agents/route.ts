@@ -1,5 +1,5 @@
-import { errorResponse, readJson } from "../../../lib/http";
-import { createAgent, listAgents } from "../../../services/agents.service";
+import { errorResponse, readJson } from "@/lib/http";
+import { createAgent, listAgents } from "@/services/agents.service";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
-import { errorResponse, readJson } from "../../../../../lib/http";
-import { text } from "../../../../../lib/input";
-import { acceptOffer, declineOffer } from "../../../../../services/call-router.service";
+import { errorResponse, readJson } from "@/lib/http";
+import { text } from "@/lib/input";
+import { acceptOffer, declineOffer } from "@/services/call-router.service";
 
 type Context = { params: Promise<{ offerId: string; action: string }> };
 

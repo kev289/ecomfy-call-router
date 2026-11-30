@@ -1,13 +1,14 @@
-import { prisma } from "../lib/prisma";
-import { SimulatedProvider } from "../providers/simulated.provider";
-import type { TelephonyEvent, TelephonyProvider } from "../providers/telephony";
-import { notifyAgent, publishChange } from "../realtime/bus";
-import { markReady } from "./agents.service";
+import { prisma } from "@/lib/prisma";
+import { SimulatedProvider } from "@/providers/simulated.provider";
+import type { TelephonyEvent, TelephonyProvider } from "@/types/telephony";
+import { notifyAgent, publishChange } from "@/realtime/bus";
+import { markReady, setPaused } from "./agents.service";
 import { applyCallProgress } from "./call-progress.service";
 import { claimCall } from "./claim-call.service";
 import { requestDispatch } from "./dispatcher";
 import { expireCall, rejectOffer, settleCall } from "./distribution.service";
 import { receiveCall } from "./intake.service";
+import { markDisconnected, takeMissedOffers } from "./missed-offers.service";
 
 const globalForTelephony = globalThis as unknown as { telephony?: TelephonyProvider };
 
@@ -79,14 +80,29 @@ export async function agentReady(agentId: string) {
   return ready;
 }
 
+export async function pauseAgent(agentId: string, paused: boolean) {
+  const callIds = await setPaused(agentId, paused);
+  if (!callIds) return false;
+
+  for (const callId of new Set(callIds)) {
+    await settleCall(callId);
+  }
+  publishChange();
+  void requestDispatch();
+  return true;
+}
+
 export async function connectAgent(agentId: string) {
   await prisma.agent.update({ where: { id: agentId }, data: { isOnline: true } });
+  const missed = await takeMissedOffers(agentId);
+  if (missed.length > 0) notifyAgent(agentId, { type: "missed_offers", offers: missed });
   publishChange();
   void requestDispatch();
 }
 
 export async function disconnectAgent(agentId: string) {
   await prisma.agent.updateMany({ where: { id: agentId }, data: { isOnline: false } });
+  await markDisconnected(agentId);
 
   const offers = await prisma.callOffer.findMany({ where: { agentId, status: "PENDING" } });
   for (const { callId } of offers) {
@@ -103,6 +119,19 @@ async function cancelOrphanedAssignments() {
   });
   for (const call of calls) {
     telephony.cancel(call.providerCallId, "agent_disconnected");
+  }
+}
+
+export async function recoverAfterRestart() {
+  await prisma.agent.updateMany({ data: { isOnline: false } });
+  await markDisconnected();
+
+  const calls = await prisma.call.findMany({
+    where: { status: { in: ["ASSIGNED", "IN_PROGRESS"] } },
+    select: { providerCallId: true, status: true },
+  });
+  for (const call of calls) {
+    telephony.resume(call.providerCallId, call.status === "IN_PROGRESS");
   }
 }
 

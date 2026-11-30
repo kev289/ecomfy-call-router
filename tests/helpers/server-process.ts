@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { SIMULATOR } from "../../src/providers/telephony";
-import { startSweeper } from "../../src/realtime/sweeper";
-import { handleTelephonyEvent } from "../../src/services/call-router.service";
+import { SIMULATOR } from "@/providers/telephony";
+import { startSweeper } from "@/realtime/sweeper";
+import { handleTelephonyEvent, recoverAfterRestart } from "@/services/call-router.service";
 
 const [mode, providerCallId, campaign] = process.argv.slice(2);
 
@@ -19,5 +19,6 @@ if (mode === "receive") {
   console.log("saved");
   setInterval(() => {}, 1_000);
 } else {
+  if (mode === "restart") await recoverAfterRestart();
   startSweeper();
 }

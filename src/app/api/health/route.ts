@@ -1,4 +1,4 @@
-import { checkDatabase } from "../../../services/health";
+import { checkDatabase } from "@/services/health";
 
 export const dynamic = "force-dynamic"; // se ejecuta en cada petición
 

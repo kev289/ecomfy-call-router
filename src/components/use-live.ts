@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { MissedOffer } from "@/types/views";
 
 const RETRY_MS = 1_000;
 
@@ -8,6 +9,7 @@ export function useLive<T>(query: string) {
   const [view, setView] = useState<T>();
   const [connected, setConnected] = useState(false);
   const [notice, setNotice] = useState<string>();
+  const [missed, setMissed] = useState<MissedOffer[]>([]);
   const socketRef = useRef<WebSocket>(undefined);
 
   useEffect(() => {
@@ -23,6 +25,7 @@ export function useLive<T>(query: string) {
         const message = JSON.parse(data);
         if (message.type === "state") setView(message.view);
         if (message.type === "offer_taken") setNotice("La llamada ya fue tomada por otro agente");
+        if (message.type === "missed_offers") setMissed(message.offers);
       };
       socket.onclose = () => {
         setConnected(false);
@@ -43,7 +46,7 @@ export function useLive<T>(query: string) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   }, []);
 
-  return { view, connected, notice, setNotice, send };
+  return { view, connected, notice, setNotice, missed, setMissed, send };
 }
 
 export async function post(url: string, body: unknown = {}) {

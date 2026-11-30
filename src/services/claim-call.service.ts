@@ -1,12 +1,9 @@
-import type { Prisma } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
-import { lockPendingOffers, type LockedOffer } from "./locks";
+import { prisma } from "@/lib/prisma";
+import type { ClaimResult } from "@/types/call";
+import type { LockedOffer, Tx } from "@/types/database";
+import { lockPendingOffers } from "./locks";
 
 type ClaimInput = { offerId: string; agentId: string };
-
-export type ClaimResult =
-  | { outcome: "won"; callId: string; cancelledAgentIds: string[]; affectedCallIds: string[] }
-  | { outcome: "already_taken" | "offer_not_available" | "agent_not_available" | "offer_not_found" };
 
 type Rejection = Exclude<ClaimResult["outcome"], "won">;
 
@@ -31,7 +28,7 @@ export async function claimCall({ offerId, agentId }: ClaimInput): Promise<Claim
 }
 
 async function runClaim(
-  tx: Prisma.TransactionClient,
+  tx: Tx,
   offerId: string,
   callId: string,
   agentId: string,
@@ -76,7 +73,7 @@ async function runClaim(
   };
 }
 
-function cancelOffers(tx: Prisma.TransactionClient, offers: LockedOffer[], reason: string) {
+function cancelOffers(tx: Tx, offers: LockedOffer[], reason: string) {
   return tx.callOffer.updateMany({
     where: { id: { in: offers.map((o) => o.id) } },
     data: { status: "CANCELLED", reason },
@@ -84,7 +81,7 @@ function cancelOffers(tx: Prisma.TransactionClient, offers: LockedOffer[], reaso
 }
 
 async function explainLostCall(
-  tx: Prisma.TransactionClient,
+  tx: Tx,
   offerId: string,
   callId: string,
   agentId: string,

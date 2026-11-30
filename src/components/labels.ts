@@ -1,5 +1,6 @@
-import type { AgentStatus, AgentWorkState } from "../domain/agent-status";
-import type { CallStatus } from "../domain/call-state";
+import type { AgentStatus, AgentWorkState } from "@/types/agent";
+import type { CallStatus } from "@/types/call";
+import type { MissedOutcome } from "@/types/views";
 
 export const CALL_STATUS_LABELS: Record<CallStatus, string> = {
   RECEIVED: "Recibida",
@@ -24,4 +25,13 @@ export const WORK_STATE_LABELS: Record<AgentWorkState, string> = {
   CONNECTING: "Conectando",
   ON_CALL: "En llamada",
   WRAP_UP: "Cierre de llamada",
+};
+
+export const MISSED_OUTCOME_LABELS: Record<MissedOutcome, string> = {
+  ringing: "Sigue sonando",
+  requeued: "Volvió a la cola",
+  taken: "La tomó otro agente",
+  yours: "Sigue asignada a ti",
+  abandoned: "El prospecto colgó",
+  no_answer: "Quedó sin respuesta",
 };

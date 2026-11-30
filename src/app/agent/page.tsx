@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { AgentPanel } from "../../components/agent-panel";
-import { post } from "../../components/use-live";
+import { AgentPanel } from "@/components/agent-panel";
+import { post } from "@/components/use-live";
 
 type Agent = { id: string; name: string };
 

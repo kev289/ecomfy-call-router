@@ -1,4 +1,4 @@
-import { sweep } from "../services/call-router.service";
+import { sweep } from "@/services/call-router.service";
 
 const SWEEP_MS = 500;
 

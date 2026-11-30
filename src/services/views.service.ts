@@ -1,29 +1,36 @@
-import { Prisma, type Call } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
+import { Prisma, type Call } from "@/lib/generated/client";
+import { prisma } from "@/lib/prisma";
 import { listAgents } from "./agents.service";
 
 const elapsed = (from: Date | null, to: Date | null) =>
   from && to ? to.getTime() - from.getTime() : null;
 
+const UNDELIVERED_AFTER_MS = 2_000;
+const STALLED_CONNECT_AFTER_MS = 10_000;
+
 const RING_END_EVENTS = ["CALL_ASSIGNED", "CALL_REQUEUED", "CALL_NO_ANSWER", "CALL_ABANDONED"];
 
 type TimelineEvent = { type: string; createdAt: Date };
 
-function lastRingEnd(events: TimelineEvent[]) {
-  let end: Date | null = null;
+function totalRing(call: Call, events: TimelineEvent[]) {
+  let total: number | null = null;
+  let start: Date | null = null;
   for (const event of events) {
-    if (event.type === "CALL_OFFERED") end = null;
-    else if (RING_END_EVENTS.includes(event.type)) end ??= event.createdAt;
+    if (event.type === "CALL_OFFERED") start = event.createdAt;
+    else if (start && RING_END_EVENTS.includes(event.type)) {
+      total = (total ?? 0) + elapsed(start, event.createdAt)!;
+      start = null;
+    }
   }
-  return end;
+  if (start && call.status === "RINGING") total = (total ?? 0) + elapsed(start, new Date())!;
+  return total;
 }
 
 function callTimes(call: Call, events: TimelineEvent[]) {
   const firstAssignment = events.find((e) => e.type === "CALL_ASSIGNED")?.createdAt ?? null;
-  const ringEnd = lastRingEnd(events) ?? (call.status === "RINGING" ? new Date() : null);
   return {
     firstAssignmentMs: elapsed(call.receivedAt, firstAssignment),
-    ringMs: elapsed(call.ringStartedAt, ringEnd),
+    ringMs: totalRing(call, events),
     connectMs: elapsed(call.assignedAt, call.connectedAt),
   };
 }
@@ -91,7 +98,20 @@ export async function agentView(agentId: string) {
 }
 
 export async function monitorView() {
-  const [calls, agents, byStatus, everAssigned, assignment, offers] = await Promise.all([
+  const now = Date.now();
+  const before = (ms: number) => new Date(now - ms);
+  const [
+    calls,
+    agents,
+    byStatus,
+    everAssigned,
+    assignment,
+    offers,
+    technicalFailures,
+    oldestWaiting,
+    undeliveredOffers,
+    stalledConnections,
+  ] = await Promise.all([
     prisma.call.findMany({
       orderBy: { receivedAt: "desc" },
       take: 50,
@@ -118,6 +138,17 @@ export async function monitorView() {
       distinct: ["agentId", "callId"],
       select: { agentId: true, callId: true },
     }),
+    prisma.callEvent.count({ where: { type: "CALL_FAILED" } }),
+    prisma.call.aggregate({
+      where: { status: { in: ["RECEIVED", "QUEUED", "RINGING"] } },
+      _min: { receivedAt: true },
+    }),
+    prisma.callOffer.count({
+      where: { status: "PENDING", deliveredAt: null, sentAt: { lte: before(UNDELIVERED_AFTER_MS) } },
+    }),
+    prisma.call.count({
+      where: { status: "ASSIGNED", assignedAt: { lte: before(STALLED_CONNECT_AFTER_MS) } },
+    }),
   ]);
   const accepted = await prisma.callOffer.groupBy({
     by: ["agentId"],
@@ -140,6 +171,10 @@ export async function monitorView() {
       availableAgents: agents.filter((a) => a.status === "available").length,
       busyAgents: agents.filter((a) => a.status === "busy").length,
       avgFirstAssignmentMs: assignment[0]?.ms ?? null,
+      technicalFailures,
+      oldestWaitingMs: elapsed(oldestWaiting._min.receivedAt, new Date(now)),
+      undeliveredOffers,
+      stalledConnections,
     },
     calls: calls.map(({ events, ...call }) => ({ ...call, ...callTimes(call, events) })),
     agents: agents.map((agent) => ({
@@ -149,9 +184,6 @@ export async function monitorView() {
     })),
   };
 }
-
-export type AgentView = NonNullable<Awaited<ReturnType<typeof agentView>>>;
-export type MonitorView = Awaited<ReturnType<typeof monitorView>>;
 
 export async function markDelivered(agentId: string, offerIds: string[]) {
   if (offerIds.length === 0) return;

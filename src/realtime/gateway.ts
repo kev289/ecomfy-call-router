@@ -1,10 +1,11 @@
 import type { IncomingMessage } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { WebSocket, type WebSocketServer } from "ws";
-import { coalesce } from "../lib/coalesce";
-import { connectAgent, disconnectAgent } from "../services/call-router.service";
-import { agentView, agentViews, markDelivered, monitorView } from "../services/views.service";
-import { bus, type Notice } from "./bus";
+import { coalesce } from "@/lib/coalesce";
+import { connectAgent, disconnectAgent } from "@/services/call-router.service";
+import { agentView, agentViews, markDelivered, monitorView } from "@/services/views.service";
+import type { Notice } from "@/types/realtime";
+import { bus } from "./bus";
 
 const HEARTBEAT_MS = 5_000;
 const BROADCAST_MS = 100;

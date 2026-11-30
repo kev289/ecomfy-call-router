@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { parseTelephonyEvent, type IncomingCallEvent } from "../src/providers/telephony";
-import { receiveCall } from "../src/services/intake.service";
+import { prisma } from "@/lib/prisma";
+import { parseTelephonyEvent } from "@/providers/telephony";
+import type { IncomingCallEvent } from "@/types/telephony";
+import { receiveCall } from "@/services/intake.service";
 
 const provider = `test-${randomUUID()}`;
 

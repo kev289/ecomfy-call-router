@@ -1,6 +1,4 @@
-export type AgentWorkState = "IDLE" | "PAUSED" | "CONNECTING" | "ON_CALL" | "WRAP_UP";
-
-export type AgentStatus = "disconnected" | "available" | "busy";
+import type { AgentStatus, AgentWorkState } from "@/types/agent";
 
 export function agentStatus(isOnline: boolean, workState: AgentWorkState): AgentStatus {
   if (!isOnline) return "disconnected";

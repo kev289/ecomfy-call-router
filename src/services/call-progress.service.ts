@@ -1,13 +1,13 @@
-import { canTransition } from "../domain/call-state";
-import { wrapUpEnd } from "../domain/timing";
-import type { Call, Prisma } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
-import type { CallProgressEvent, FailureReason } from "../providers/telephony";
+import { canTransition } from "@/domain/call-state";
+import { wrapUpEnd } from "@/domain/timing";
+import type { Call } from "@/lib/generated/client";
+import { prisma } from "@/lib/prisma";
 import { closeCall, requeueCall } from "./call-outcomes";
 import { recordOnce } from "./intake.service";
 import { lockCall } from "./locks";
+import type { Tx } from "@/types/database";
+import type { CallProgressEvent, FailureReason } from "@/types/telephony";
 
-type Tx = Prisma.TransactionClient;
 
 export async function applyCallProgress(event: CallProgressEvent) {
   const found = await prisma.call.findUnique({

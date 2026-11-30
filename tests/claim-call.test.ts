@@ -1,6 +1,6 @@
 import { afterAll, afterEach, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { claimCall } from "../src/services/claim-call.service";
+import { prisma } from "@/lib/prisma";
+import { claimCall } from "@/services/claim-call.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();

@@ -1,5 +1,5 @@
-import { ringExpiry } from "../domain/timing";
-import { prisma } from "../lib/prisma";
+import { ringExpiry } from "@/domain/timing";
+import { prisma } from "@/lib/prisma";
 import { closeCall, closePendingOffers, requeueCall } from "./call-outcomes";
 import { lockCall, lockEligibleAgents } from "./locks";
 
@@ -46,7 +46,7 @@ export function offerCall(callId: string) {
       data: agentIds.map((agentId) => ({ callId, agentId, round, sentAt: now })),
     });
     await tx.callEvent.create({
-      data: { callId, type: "CALL_OFFERED", data: { round, agentIds } },
+      data: { callId, type: "CALL_OFFERED", data: { round, agentIds }, createdAt: now },
     });
     return true;
   });

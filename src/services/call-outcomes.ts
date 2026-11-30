@@ -1,9 +1,8 @@
-import { canTransition } from "../domain/call-state";
-import { extendedDeadline } from "../domain/timing";
-import type { Call, OfferStatus, Prisma } from "../lib/generated/client";
+import { canTransition } from "@/domain/call-state";
+import { extendedDeadline } from "@/domain/timing";
+import type { Call, OfferStatus } from "@/lib/generated/client";
+import type { Tx } from "@/types/database";
 import { lockPendingOffers } from "./locks";
-
-type Tx = Prisma.TransactionClient;
 
 export async function closePendingOffers(tx: Tx, callId: string, status: OfferStatus, reason: string) {
   const offers = await lockPendingOffers(tx, callId);

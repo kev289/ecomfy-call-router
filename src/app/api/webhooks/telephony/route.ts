@@ -1,6 +1,6 @@
-import { errorResponse, readJson } from "../../../../lib/http";
-import { parseTelephonyEvent } from "../../../../providers/telephony";
-import { handleTelephonyEvent } from "../../../../services/call-router.service";
+import { errorResponse, readJson } from "@/lib/http";
+import { parseTelephonyEvent } from "@/providers/telephony";
+import { handleTelephonyEvent } from "@/services/call-router.service";
 
 export async function POST(request: Request) {
   try {
