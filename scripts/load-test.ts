@@ -4,7 +4,7 @@ import { connectAgent, type AgentLog } from "./load/agent";
 import { describeEnvironment, isUp, sleep, startServer } from "./load/environment";
 import { readDatabase } from "./load/report";
 import { summarize, tally } from "./load/stats";
-import { SIMULATOR } from "../src/providers/telephony";
+import { SIMULATOR } from "@/providers/telephony";
 
 const setting = (name: string, fallback: number) => Number(process.env[name] ?? fallback);
 
@@ -26,7 +26,7 @@ database.pathname = "/ecomfy_load";
 process.env.DATABASE_URL = database.toString();
 execSync("prisma migrate deploy", { stdio: "ignore" });
 
-const { prisma } = await import("../src/lib/prisma");
+const { prisma } = await import("@/lib/prisma");
 await prisma.$executeRawUnsafe('TRUNCATE "Agent", "Call", "ProviderEvent" CASCADE');
 
 const environment = {

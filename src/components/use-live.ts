@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MissedOffer } from "../services/missed-offers.service";
+import type { MissedOffer } from "@/types/views";
 
 const RETRY_MS = 1_000;
 

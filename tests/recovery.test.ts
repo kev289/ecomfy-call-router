@@ -2,8 +2,8 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, test, vi } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { SIMULATOR } from "../src/providers/telephony";
+import { prisma } from "@/lib/prisma";
+import { SIMULATOR } from "@/providers/telephony";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();

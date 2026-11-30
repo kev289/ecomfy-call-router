@@ -1,6 +1,5 @@
-import type { CallStatus } from "./call-state";
-
-export type MissedOutcome = "ringing" | "requeued" | "taken" | "yours" | "abandoned" | "no_answer";
+import type { CallStatus } from "@/types/call";
+import type { MissedOutcome } from "@/types/views";
 
 type MissedCall = { status: CallStatus; winnerAgentId: string | null };
 

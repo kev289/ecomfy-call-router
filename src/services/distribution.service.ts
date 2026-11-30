@@ -1,5 +1,5 @@
-import { ringExpiry } from "../domain/timing";
-import { prisma } from "../lib/prisma";
+import { ringExpiry } from "@/domain/timing";
+import { prisma } from "@/lib/prisma";
 import { closeCall, closePendingOffers, requeueCall } from "./call-outcomes";
 import { lockCall, lockEligibleAgents } from "./locks";
 

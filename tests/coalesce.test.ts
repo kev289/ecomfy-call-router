@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { coalesce } from "../src/lib/coalesce";
+import { coalesce } from "@/lib/coalesce";
 
 function controlled() {
   const releases: (() => void)[] = [];

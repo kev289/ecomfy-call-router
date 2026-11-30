@@ -1,7 +1,7 @@
-import { prisma } from "../lib/prisma";
-import { SimulatedProvider } from "../providers/simulated.provider";
-import type { TelephonyEvent, TelephonyProvider } from "../providers/telephony";
-import { notifyAgent, publishChange } from "../realtime/bus";
+import { prisma } from "@/lib/prisma";
+import { SimulatedProvider } from "@/providers/simulated.provider";
+import type { TelephonyEvent, TelephonyProvider } from "@/types/telephony";
+import { notifyAgent, publishChange } from "@/realtime/bus";
 import { markReady, setPaused } from "./agents.service";
 import { applyCallProgress } from "./call-progress.service";
 import { claimCall } from "./claim-call.service";

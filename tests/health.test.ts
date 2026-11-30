@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { checkDatabase } from "../src/services/health";
+import { prisma } from "@/lib/prisma";
+import { checkDatabase } from "@/services/health";
 
 afterAll(() => prisma.$disconnect());
 

@@ -1,6 +1,6 @@
-import { agentStatus } from "../domain/agent-status";
-import { text, textList } from "../lib/input";
-import { prisma } from "../lib/prisma";
+import { agentStatus } from "@/domain/agent-status";
+import { text, textList } from "@/lib/input";
+import { prisma } from "@/lib/prisma";
 import { lockAgentPendingOffers } from "./locks";
 
 export function createAgent(input: Record<string, unknown>) {

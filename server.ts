@@ -1,9 +1,9 @@
 import { createServer } from "node:http";
 import next from "next";
 import { WebSocketServer } from "ws";
-import { startGateway } from "./src/realtime/gateway";
-import { startSweeper } from "./src/realtime/sweeper";
-import { recoverAfterRestart } from "./src/services/call-router.service";
+import { startGateway } from "@/realtime/gateway";
+import { startSweeper } from "@/realtime/sweeper";
+import { recoverAfterRestart } from "@/services/call-router.service";
 
 const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);

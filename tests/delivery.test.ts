@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, test, vi } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { lockPendingOffers } from "../src/services/locks";
-import { markDelivered } from "../src/services/views.service";
+import { prisma } from "@/lib/prisma";
+import { lockPendingOffers } from "@/services/locks";
+import { markDelivered } from "@/services/views.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();

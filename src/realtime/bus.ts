@@ -1,9 +1,5 @@
 import { EventEmitter } from "node:events";
-import type { MissedOffer } from "../services/missed-offers.service";
-
-export type Notice =
-  | { type: "offer_taken"; callId: string }
-  | { type: "missed_offers"; offers: MissedOffer[] };
+import type { Notice } from "@/types/realtime";
 
 const globalForBus = globalThis as unknown as { bus?: EventEmitter };
 

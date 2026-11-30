@@ -1,9 +1,11 @@
 import { expect, expectTypeOf, test } from "vitest";
-import { agentStatus, type AgentWorkState } from "../src/domain/agent-status";
-import { CALL_TRANSITIONS, canTransition, isTerminal, type CallStatus } from "../src/domain/call-state";
-import { missedOutcome } from "../src/domain/missed-offer";
-import { extendedDeadline, ringExpiry } from "../src/domain/timing";
-import * as db from "../src/lib/generated/enums";
+import { agentStatus } from "@/domain/agent-status";
+import { CALL_TRANSITIONS, canTransition, isTerminal } from "@/domain/call-state";
+import type { AgentWorkState } from "@/types/agent";
+import type { CallStatus } from "@/types/call";
+import { missedOutcome } from "@/domain/missed-offer";
+import { extendedDeadline, ringExpiry } from "@/domain/timing";
+import * as db from "@/lib/generated/enums";
 
 const at = (seconds: number) => new Date(seconds * 1000);
 

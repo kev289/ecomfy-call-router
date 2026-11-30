@@ -1,5 +1,5 @@
-import { Prisma, type Call } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
+import { Prisma, type Call } from "@/lib/generated/client";
+import { prisma } from "@/lib/prisma";
 import { listAgents } from "./agents.service";
 
 const elapsed = (from: Date | null, to: Date | null) =>
@@ -184,9 +184,6 @@ export async function monitorView() {
     })),
   };
 }
-
-export type AgentView = NonNullable<Awaited<ReturnType<typeof agentView>>>;
-export type MonitorView = Awaited<ReturnType<typeof monitorView>>;
 
 export async function markDelivered(agentId: string, offerIds: string[]) {
   if (offerIds.length === 0) return;

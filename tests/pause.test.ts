@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { pauseAgent } from "../src/services/call-router.service";
-import { claimCall } from "../src/services/claim-call.service";
-import { offerCall } from "../src/services/distribution.service";
+import { prisma } from "@/lib/prisma";
+import { pauseAgent } from "@/services/call-router.service";
+import { claimCall } from "@/services/claim-call.service";
+import { offerCall } from "@/services/distribution.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();

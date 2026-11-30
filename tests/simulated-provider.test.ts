@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { SimulatedProvider } from "../src/providers/simulated.provider";
+import { SimulatedProvider } from "@/providers/simulated.provider";
 
 const emitted = (emit: ReturnType<typeof vi.fn>) => emit.mock.calls.map(([event]) => event.type);
 

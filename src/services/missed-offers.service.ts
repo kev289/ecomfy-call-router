@@ -1,14 +1,7 @@
-import { missedOutcome, type MissedOutcome } from "../domain/missed-offer";
-import { Prisma } from "../lib/generated/client";
-import { prisma } from "../lib/prisma";
-
-export type MissedOffer = {
-  callId: string;
-  fromNumber: string;
-  campaign: string;
-  product: string;
-  outcome: MissedOutcome;
-};
+import { missedOutcome } from "@/domain/missed-offer";
+import { Prisma } from "@/lib/generated/client";
+import { prisma } from "@/lib/prisma";
+import type { MissedOffer } from "@/types/views";
 
 export function markDisconnected(agentId?: string) {
   const byAgent = agentId ? Prisma.sql`AND o."agentId" = ${agentId}` : Prisma.empty;

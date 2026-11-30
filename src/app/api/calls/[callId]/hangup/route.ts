@@ -1,5 +1,5 @@
-import { errorResponse, readJson } from "../../../../../lib/http";
-import { hangupCall } from "../../../../../services/call-router.service";
+import { errorResponse, readJson } from "@/lib/http";
+import { hangupCall } from "@/services/call-router.service";
 
 type Context = { params: Promise<{ callId: string }> };
 

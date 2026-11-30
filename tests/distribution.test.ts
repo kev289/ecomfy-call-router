@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import type { CallProgressEvent } from "../src/providers/telephony";
-import { applyCallProgress } from "../src/services/call-progress.service";
-import { claimCall } from "../src/services/claim-call.service";
+import { prisma } from "@/lib/prisma";
+import type { CallProgressEvent } from "@/types/telephony";
+import { applyCallProgress } from "@/services/call-progress.service";
+import { claimCall } from "@/services/claim-call.service";
 import {
   dispatchQueue,
   expireCall,
   offerCall,
   rejectOffer,
   settleCall,
-} from "../src/services/distribution.service";
+} from "@/services/distribution.service";
 import { createScenario } from "./helpers/claim-fixtures";
 
 const scenario = createScenario();

@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
-import {
-  SIMULATOR,
-  type CallProgressEvent,
-  type FailureReason,
-  type TelephonyProvider,
-} from "./telephony";
+import type { CallProgressEvent, FailureReason, TelephonyProvider } from "@/types/telephony";
+import { SIMULATOR } from "./telephony";
 
 type Options = { connectMs: number; autoEndMs?: number };
 

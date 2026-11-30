@@ -1,5 +1,5 @@
-import { errorResponse } from "../../../../../lib/http";
-import { pauseAgent } from "../../../../../services/call-router.service";
+import { errorResponse } from "@/lib/http";
+import { pauseAgent } from "@/services/call-router.service";
 
 type Context = { params: Promise<{ agentId: string }> };
 

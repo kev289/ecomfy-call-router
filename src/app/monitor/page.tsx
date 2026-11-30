@@ -1,9 +1,9 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { AGENT_STATUS_LABELS, CALL_STATUS_LABELS } from "../../components/labels";
-import { post, useLive } from "../../components/use-live";
-import type { MonitorView } from "../../services/views.service";
+import { AGENT_STATUS_LABELS, CALL_STATUS_LABELS } from "@/components/labels";
+import { post, useLive } from "@/components/use-live";
+import type { MonitorView } from "@/types/views";
 
 const CURRENT = {
   distributing: "Llamadas en distribución",

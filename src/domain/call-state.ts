@@ -1,12 +1,4 @@
-export type CallStatus =
-  | "RECEIVED"
-  | "QUEUED"
-  | "RINGING"
-  | "ASSIGNED"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "NO_ANSWER"
-  | "ABANDONED";
+import type { CallStatus } from "@/types/call";
 
 export const CALL_TRANSITIONS: Record<CallStatus, readonly CallStatus[]> = {
   RECEIVED: ["RINGING", "QUEUED", "NO_ANSWER", "ABANDONED"],

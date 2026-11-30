@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { prisma } from "../../src/lib/prisma";
-import type { Prisma } from "../../src/lib/generated/client";
+import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/lib/generated/client";
 
 export function createScenario() {
   const agentIds: string[] = [];

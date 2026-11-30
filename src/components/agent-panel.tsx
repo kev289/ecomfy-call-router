@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AgentView } from "../services/views.service";
+import type { AgentView } from "@/types/views";
 import { MISSED_OUTCOME_LABELS, WORK_STATE_LABELS } from "./labels";
 import { post, useLive } from "./use-live";
 

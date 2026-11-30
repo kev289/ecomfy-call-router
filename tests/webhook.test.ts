@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, expect, test } from "vitest";
-import { POST } from "../src/app/api/webhooks/telephony/route";
-import { prisma } from "../src/lib/prisma";
+import { POST } from "@/app/api/webhooks/telephony/route";
+import { prisma } from "@/lib/prisma";
 
 afterAll(() => prisma.$disconnect());
 

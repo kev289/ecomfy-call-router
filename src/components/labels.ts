@@ -1,6 +1,6 @@
-import type { AgentStatus, AgentWorkState } from "../domain/agent-status";
-import type { CallStatus } from "../domain/call-state";
-import type { MissedOutcome } from "../domain/missed-offer";
+import type { AgentStatus, AgentWorkState } from "@/types/agent";
+import type { CallStatus } from "@/types/call";
+import type { MissedOutcome } from "@/types/views";
 
 export const CALL_STATUS_LABELS: Record<CallStatus, string> = {
   RECEIVED: "Recibida",

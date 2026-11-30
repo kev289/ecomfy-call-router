@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "vitest";
-import { prisma } from "../src/lib/prisma";
-import { createAgent, listAgents, markReady } from "../src/services/agents.service";
+import { prisma } from "@/lib/prisma";
+import { createAgent, listAgents, markReady } from "@/services/agents.service";
 
 const ids: string[] = [];
 

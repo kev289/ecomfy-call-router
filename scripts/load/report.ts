@@ -1,4 +1,4 @@
-import type { PrismaClient } from "../../src/lib/generated/client";
+import type { PrismaClient } from "@/lib/generated/client";
 import { summarize, tally } from "./stats";
 
 const between = (from: Date | null | undefined, to: Date | null | undefined) =>
