@@ -46,7 +46,7 @@ export function offerCall(callId: string) {
       data: agentIds.map((agentId) => ({ callId, agentId, round, sentAt: now })),
     });
     await tx.callEvent.create({
-      data: { callId, type: "CALL_OFFERED", data: { round, agentIds } },
+      data: { callId, type: "CALL_OFFERED", data: { round, agentIds }, createdAt: now },
     });
     return true;
   });

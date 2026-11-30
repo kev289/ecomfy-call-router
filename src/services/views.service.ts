@@ -12,21 +12,25 @@ const RING_END_EVENTS = ["CALL_ASSIGNED", "CALL_REQUEUED", "CALL_NO_ANSWER", "CA
 
 type TimelineEvent = { type: string; createdAt: Date };
 
-function lastRingEnd(events: TimelineEvent[]) {
-  let end: Date | null = null;
+function totalRing(call: Call, events: TimelineEvent[]) {
+  let total: number | null = null;
+  let start: Date | null = null;
   for (const event of events) {
-    if (event.type === "CALL_OFFERED") end = null;
-    else if (RING_END_EVENTS.includes(event.type)) end ??= event.createdAt;
+    if (event.type === "CALL_OFFERED") start = event.createdAt;
+    else if (start && RING_END_EVENTS.includes(event.type)) {
+      total = (total ?? 0) + elapsed(start, event.createdAt)!;
+      start = null;
+    }
   }
-  return end;
+  if (start && call.status === "RINGING") total = (total ?? 0) + elapsed(start, new Date())!;
+  return total;
 }
 
 function callTimes(call: Call, events: TimelineEvent[]) {
   const firstAssignment = events.find((e) => e.type === "CALL_ASSIGNED")?.createdAt ?? null;
-  const ringEnd = lastRingEnd(events) ?? (call.status === "RINGING" ? new Date() : null);
   return {
     firstAssignmentMs: elapsed(call.receivedAt, firstAssignment),
-    ringMs: elapsed(call.ringStartedAt, ringEnd),
+    ringMs: totalRing(call, events),
     connectMs: elapsed(call.assignedAt, call.connectedAt),
   };
 }

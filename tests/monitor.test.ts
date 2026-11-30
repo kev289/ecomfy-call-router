@@ -153,9 +153,8 @@ test("un fallo sin tiempo restante borra la asignación y conserva los eventos",
 
 test("el timbre se conserva en cola y no suma la espera posterior", async () => {
   const { agent, call } = await ringingCall();
-  await prisma.call.update({
-    where: { id: call.id },
-    data: { ringStartedAt: new Date(Date.now() - 3_000) },
+  await prisma.callEvent.create({
+    data: { callId: call.id, type: "CALL_OFFERED", createdAt: new Date(Date.now() - 3_000) },
   });
 
   await rejectOffer(call.offerFor(agent).offerId, agent.id);
@@ -205,4 +204,21 @@ test("detecta ofertas sin entregar y asignaciones que no conectan", async () => 
   const after = await indicators();
   expect(after.undeliveredOffers).toBe(before.undeliveredOffers + 1);
   expect(after.stalledConnections).toBe(before.stalledConnections + 1);
+});
+
+test("el timbre total suma las rondas y no cuenta la espera en cola entre ellas", async () => {
+  const { call } = await ringingCall();
+  const at = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1_000);
+  await prisma.callEvent.createMany({
+    data: (
+      [
+        ["CALL_OFFERED", 10],
+        ["CALL_REQUEUED", 8],
+        ["CALL_OFFERED", 5],
+        ["CALL_ASSIGNED", 4],
+      ] as const
+    ).map(([type, secondsAgo]) => ({ callId: call.id, type, createdAt: at(secondsAgo) })),
+  });
+
+  expect((await row(call.id)).ringMs).toBe(3_000);
 });

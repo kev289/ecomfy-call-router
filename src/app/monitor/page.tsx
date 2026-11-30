@@ -79,7 +79,7 @@ export default function MonitorPage() {
       <table>
         <thead>
           <tr>
-            {["ID", "Campaña", "Producto", "Entrada", "Estado", "Ganador", "Primera asignación", "Último timbre", "Conexión", ""].map(
+            {["ID", "Campaña", "Producto", "Entrada", "Estado", "Ganador", "Primera asignación", "Timbre total", "Conexión", ""].map(
               (title) => (
                 <th key={title}>{title}</th>
               ),
