@@ -5,6 +5,9 @@ import { listAgents } from "./agents.service";
 const elapsed = (from: Date | null, to: Date | null) =>
   from && to ? to.getTime() - from.getTime() : null;
 
+const UNDELIVERED_AFTER_MS = 2_000;
+const STALLED_CONNECT_AFTER_MS = 10_000;
+
 const RING_END_EVENTS = ["CALL_ASSIGNED", "CALL_REQUEUED", "CALL_NO_ANSWER", "CALL_ABANDONED"];
 
 type TimelineEvent = { type: string; createdAt: Date };
@@ -91,7 +94,20 @@ export async function agentView(agentId: string) {
 }
 
 export async function monitorView() {
-  const [calls, agents, byStatus, everAssigned, assignment, offers] = await Promise.all([
+  const now = Date.now();
+  const before = (ms: number) => new Date(now - ms);
+  const [
+    calls,
+    agents,
+    byStatus,
+    everAssigned,
+    assignment,
+    offers,
+    technicalFailures,
+    oldestWaiting,
+    undeliveredOffers,
+    stalledConnections,
+  ] = await Promise.all([
     prisma.call.findMany({
       orderBy: { receivedAt: "desc" },
       take: 50,
@@ -118,6 +134,17 @@ export async function monitorView() {
       distinct: ["agentId", "callId"],
       select: { agentId: true, callId: true },
     }),
+    prisma.callEvent.count({ where: { type: "CALL_FAILED" } }),
+    prisma.call.aggregate({
+      where: { status: { in: ["RECEIVED", "QUEUED", "RINGING"] } },
+      _min: { receivedAt: true },
+    }),
+    prisma.callOffer.count({
+      where: { status: "PENDING", deliveredAt: null, sentAt: { lte: before(UNDELIVERED_AFTER_MS) } },
+    }),
+    prisma.call.count({
+      where: { status: "ASSIGNED", assignedAt: { lte: before(STALLED_CONNECT_AFTER_MS) } },
+    }),
   ]);
   const accepted = await prisma.callOffer.groupBy({
     by: ["agentId"],
@@ -140,6 +167,10 @@ export async function monitorView() {
       availableAgents: agents.filter((a) => a.status === "available").length,
       busyAgents: agents.filter((a) => a.status === "busy").length,
       avgFirstAssignmentMs: assignment[0]?.ms ?? null,
+      technicalFailures,
+      oldestWaitingMs: elapsed(oldestWaiting._min.receivedAt, new Date(now)),
+      undeliveredOffers,
+      stalledConnections,
     },
     calls: calls.map(({ events, ...call }) => ({ ...call, ...callTimes(call, events) })),
     agents: agents.map((agent) => ({

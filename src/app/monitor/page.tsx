@@ -9,6 +9,8 @@ const CURRENT = {
   distributing: "Llamadas en distribución",
   availableAgents: "Agentes disponibles",
   busyAgents: "Agentes ocupados",
+  undeliveredOffers: "Ofertas sin entregar tras 2 s",
+  stalledConnections: "Asignadas sin conectar tras 10 s",
 } as const;
 
 const TOTALS = {
@@ -16,6 +18,7 @@ const TOTALS = {
   everAssigned: "Llamadas asignadas alguna vez",
   unanswered: "Llamadas sin respuesta",
   abandoned: "Llamadas abandonadas",
+  technicalFailures: "Fallos técnicos tras aceptar",
 } as const;
 
 const seconds = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toFixed(1)} s`);
@@ -57,6 +60,7 @@ export default function MonitorPage() {
             {label}: {view.indicators[key as keyof typeof CURRENT]}
           </li>
         ))}
+        <li>Espera más larga sin agente: {seconds(view.indicators.oldestWaitingMs)}</li>
       </ul>
 
       <h2>Acumulado (todo el historial)</h2>
