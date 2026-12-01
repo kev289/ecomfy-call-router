@@ -18,3 +18,7 @@
 - **Detección de caídas silenciosas:** puede tardar unos 10 s (D5).
 - **El estado se envía completo** a cada cliente, y el monitor muestra solo las últimas 50 llamadas.
 - **`bun audit` (28-nov-2026)** reporta una vulnerabilidad alta (ReDoS) en `effect@3.20.0`, que llega por `prisma > @prisma/config`. No está previsto pasar entradas de usuarios por esa ruta, pero no se verificó que no se pueda explotar. Antes de producción hay que actualizar Prisma o la dependencia, y volver a probar.
+
+## Pendientes conocidos
+- En algunas corridas de las pruebas, el distribuidor registra un error `P2025`. En las corridas revisadas las pruebas pasaron, pero la causa no está confirmada.
+- Los resultados de carga guardados son de una versión anterior del código. No se repitió la medición con la versión final.
